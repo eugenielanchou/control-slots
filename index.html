@@ -1,0 +1,1425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Available time slots</title>
+<meta name="robots" content="noindex">
+
+<!-- =====================================================================
+     SETTINGS: this is the only part to edit.
+     - firebase: leave null to test in DEMO MODE (data kept in this
+       browser only).
+       Paste the Firebase project configuration here for the real page.
+     - defauts: starting settings, each team can change them later.
+     ===================================================================== -->
+<script>
+const CONFIG = {
+  lieu: "CRNL Neurocampus, 95 boulevard Pinel, 69500 Bron, France",
+  debut: "2027-01-04",
+  fin: "2027-03-31",
+  firebase: {
+    apiKey: "AIzaSyAPuRQ3kbExay_fwwNYmu38BlRwT8gXVOU",
+    authDomain: "control-slots.firebaseapp.com",
+    databaseURL: "https://control-slots-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "control-slots",
+    storageBucket: "control-slots.firebasestorage.app",
+    messagingSenderId: "641288705551",
+    appId: "1:641288705551:web:cdbbfebfc7a6311720757a"
+  },
+  // Meditators to match (age and sex only, no identity), 29 people.
+  meditants: [
+    { age: 69, sexe: "F" },
+    { age: 53, sexe: "M" },
+    { age: 61, sexe: "M" },
+    { age: 56, sexe: "F" },
+    { age: 75, sexe: "M" },
+    { age: 64, sexe: "M" },
+    { age: 68, sexe: "F" },
+    { age: 62, sexe: "M" },
+    { age: 68, sexe: "M" },
+    { age: 61, sexe: "F" },
+    { age: 77, sexe: "M" },
+    { age: 77, sexe: "M" },
+    { age: 51, sexe: "F" },
+    { age: 50, sexe: "F" },
+    { age: 54, sexe: "M" },
+    { age: 56, sexe: "M" },
+    { age: 64, sexe: "F" },
+    { age: 67, sexe: "F" },
+    { age: 52, sexe: "M" },
+    { age: 55, sexe: "M" },
+    { age: 38, sexe: "F" },
+    { age: 52, sexe: "M" },
+    { age: 49, sexe: "F" },
+    { age: 37, sexe: "M" },
+    { age: 38, sexe: "F" },
+    { age: 67, sexe: "M" },
+    { age: 50, sexe: "M" },
+    { age: 53, sexe: "M" },
+    { age: 42, sexe: "F" }
+  ],
+  toleranceAge: 5, // age tolerance in years (±), can be changed in the Booking view
+  paradigmes: [
+    { id: "pps", code: "PPS", nom: "PPS", description: "Computer tasks about consciousness.",
+      couleur: "#7c3aed", defauts: { duree: 180, ecart: 0 } },
+    { id: "cfs", code: "CFS", nom: "CFS", description: "Computer tasks about consciousness.",
+      couleur: "#0ea5e9", defauts: { duree: 180, ecart: 0 } },
+    { id: "fbi", code: "FBI", nom: "FBI", description: "Virtual reality session with an avatar.",
+      couleur: "#10b981", defauts: { duree: 90, ecart: 30 } }
+  ]
+};
+</script>
+<!-- ======================= end of settings ============================ -->
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+
+<style>
+  :root {
+    --maroon-900: #2c0404; --maroon-700: #6e0808; --gold-500: #e6bb8c;
+    --cream-50: #f8f4ec; --cream-100: #f3ede2;
+    --ink-900: #241b17; --ink-600: #5a4d47; --ink-400: #8a7c74;
+    --line: #e4d9c9; --bg: #f3ede2; --card: #ffffff;
+    --warn-bg: #fff4dc; --warn-ink: #6b4a00;
+    --booked: #d9d2c8; --booked-ink: #5a4d47; --grid: #efe7da;
+    --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink-900: #f1e9e2; --ink-600: #cfc2b8; --ink-400: #a3958c;
+      --line: #3d3330; --bg: #1b1514; --card: #251d1b;
+      --cream-50: #2b2220; --cream-100: #2b2220;
+      --warn-bg: #3a2e12; --warn-ink: #f2d28c;
+      --booked: #3a3230; --booked-ink: #cfc2b8; --grid: #2e2624;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink-900: #f1e9e2; --ink-600: #cfc2b8; --ink-400: #a3958c;
+    --line: #3d3330; --bg: #1b1514; --card: #251d1b;
+    --cream-50: #2b2220; --cream-100: #2b2220;
+    --warn-bg: #3a2e12; --warn-ink: #f2d28c;
+    --booked: #3a3230; --booked-ink: #cfc2b8; --grid: #2e2624;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink-900);
+    font-family: var(--font-serif); font-size: 17px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased; padding-bottom: 40px;
+  }
+  a { color: inherit; }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+  .wrap.wide { max-width: 1180px; }
+
+  header.masthead {
+    background: linear-gradient(180deg, var(--maroon-900) 0%, var(--maroon-700) 100%);
+    color: #fff; border-bottom: 3px solid var(--gold-500); padding: 28px 0 24px; text-align: center;
+  }
+  header.masthead .kicker {
+    font-family: var(--font-sans); font-size: 13px; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--gold-500); margin: 0 0 6px;
+  }
+  header.masthead h1 {
+    font-family: var(--font-sans); font-weight: 600; font-size: 27px;
+    line-height: 1.25; margin: 0; letter-spacing: .01em; text-wrap: balance;
+  }
+
+  .card, .intro {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 18px 20px; margin: 20px 0 16px; color: var(--ink-600);
+  }
+  .intro p { margin: 0 0 10px; } .intro p:last-child { margin-bottom: 0; }
+  .intro strong { color: var(--ink-900); }
+  .intro ol { margin: 0 0 10px; padding-left: 22px; } .intro li { margin-bottom: 4px; }
+
+  .legend { display: grid; gap: 8px; margin: 0 0 18px; }
+  .legend-item {
+    display: flex; gap: 12px; align-items: flex-start; background: var(--card); border: 1px solid var(--line);
+    border-left: 5px solid var(--c); border-radius: 10px; padding: 10px 14px;
+  }
+  .legend-item .name { font-family: var(--font-sans); font-weight: 700; font-size: 15px; color: var(--ink-900); }
+  .legend-item .meta { font-size: 15px; color: var(--ink-600); }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+  .chip {
+    font-family: var(--font-sans); font-size: 14px; font-weight: 600;
+    border: 1.5px solid var(--line); background: var(--card); color: var(--ink-600);
+    border-radius: 999px; padding: 7px 14px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 7px; min-height: 36px;
+  }
+  .chip .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--ink-400)); }
+  .chip[aria-pressed="true"] { border-color: var(--maroon-700); color: var(--ink-900); background: var(--cream-100); }
+
+  .status {
+    font-family: var(--font-sans); font-size: 14px; color: var(--ink-600);
+    background: var(--cream-100); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 14px; margin: 0 0 14px;
+  }
+  .status.warn { background: var(--warn-bg); color: var(--warn-ink); border-color: transparent; }
+
+  .week h2 {
+    font-family: var(--font-sans); font-size: 13px; font-weight: 700; letter-spacing: .07em;
+    text-transform: uppercase; color: var(--maroon-700); margin: 26px 0 10px;
+    padding-bottom: 6px; border-bottom: 1px solid var(--line);
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .week h2 { color: var(--gold-500); } }
+  :root[data-theme="dark"] .week h2 { color: var(--gold-500); }
+
+  .day { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin: 0 0 10px; overflow: hidden; }
+  .day-head {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap;
+    padding: 10px 16px; background: var(--cream-50); border-bottom: 1px solid var(--line);
+  }
+  .day-head .date { font-weight: 600; font-size: 17px; }
+  .day-head .combo { font-family: var(--font-sans); font-size: 12.5px; color: var(--ink-600); }
+  .slot { display: flex; align-items: center; gap: 12px; padding: 11px 16px; border-top: 1px solid var(--line); min-height: 48px; }
+  .slot:first-of-type { border-top: none; }
+  .slot input { width: 22px; height: 22px; accent-color: var(--maroon-700); flex-shrink: 0; margin: 0; }
+  .slot .time { font-family: var(--font-sans); font-weight: 700; font-size: 16px; min-width: 104px; font-variant-numeric: tabular-nums; }
+  .slot .tag { font-family: var(--font-sans); font-size: 14px; font-weight: 600; color: var(--ink-900); display: inline-flex; align-items: center; gap: 7px; }
+  .slot .tag::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex-shrink: 0; }
+  .slot:has(input:checked) { background: var(--cream-100); }
+  .empty { text-align: center; color: var(--ink-600); background: var(--card); border: 1px dashed var(--line); border-radius: 12px; padding: 28px 16px; }
+
+  .tray {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    background: var(--maroon-900); color: #fff; border-top: 3px solid var(--gold-500);
+    transform: translateY(110%); transition: transform .2s ease;
+  }
+  .tray.open { transform: none; }
+  .tray .wrap { padding-top: 12px; padding-bottom: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .tray .count { font-family: var(--font-sans); font-size: 15px; flex: 1 1 200px; }
+  .tray .count small { display: block; color: var(--gold-500); font-size: 13px; margin-top: 2px; }
+  .btn {
+    font-family: var(--font-sans); font-weight: 700; font-size: 15px; border-radius: 9px;
+    padding: 10px 16px; border: 0; cursor: pointer; text-decoration: none; min-height: 42px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn.primary { background: var(--gold-500); color: var(--maroon-900); }
+  .btn.ghost { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,.5); }
+  .btn.main { background: var(--maroon-700); color: #fff; }
+  .btn.line { background: var(--card); color: var(--ink-900); border: 1.5px solid var(--line); }
+  .btn.danger { background: transparent; color: #a3261d; border: 1.5px solid #d9a39d; }
+  .btn.small { font-size: 14px; padding: 7px 12px; min-height: 36px; }
+
+  footer.foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-600); text-align: center; }
+  footer.foot p { margin: 0 0 6px; }
+  footer.foot .team-link { font-family: var(--font-sans); font-size: 13px; color: var(--ink-400); }
+
+  /* ------------------------- Team area ------------------------- */
+  .sans { font-family: var(--font-sans); }
+  .login { max-width: 420px; margin: 28px auto; }
+  .login h2, .card h2 { font-family: var(--font-sans); font-size: 17px; color: var(--ink-900); margin: 0 0 12px; }
+  .pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .pick button { border-left: 5px solid var(--c); }
+  .pick button[aria-pressed="true"] { background: var(--cream-100); border-color: var(--maroon-700); border-left-color: var(--c); }
+  label.field { display: block; font-family: var(--font-sans); font-size: 13px; font-weight: 600; color: var(--ink-600); margin: 0 0 10px; }
+  label.field input { display: block; width: 100%; margin-top: 4px; }
+  input[type=text], input[type=password], input[type=number], input[type=time], input[type=date] {
+    font: 16px var(--font-sans); padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 8px;
+    background: var(--card); color: var(--ink-900); min-height: 40px;
+  }
+  .error { color: #a3261d; font-family: var(--font-sans); font-size: 14px; margin: 8px 0 0; }
+
+  .teambar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 18px 0 12px; }
+  .teambar .who { font-family: var(--font-sans); font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .teambar .who::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
+  .teambar .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .tools { display: grid; gap: 14px; padding: 16px 18px; font-family: var(--font-sans); color: var(--ink-900); }
+  .stats { display: flex; flex-wrap: wrap; gap: 10px; }
+  .stat { border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; min-width: 120px; background: var(--cream-50); }
+  .stat b { display: block; font-size: 22px; line-height: 1.2; }
+  .stat span { font-size: 13px; color: var(--ink-600); }
+  .tools-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+  .find { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
+  .find input { width: 160px; }
+  #pcard { border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; background: var(--cream-50); font-size: 15px; }
+  #pcard h4 { margin: 0 0 8px; font-size: 16px; }
+  #pcard ul { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 4px; }
+  #pcard li::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 8px; }
+  #pcard li.missing { color: var(--ink-400); }
+  #pcard li.missing::before { background: transparent; border: 2px dashed var(--c); width: 6px; height: 6px; }
+  #pcard .warn { margin: 8px 0 0; color: #b45309; font-weight: 600; }
+  #pcard .ok { margin: 8px 0 0; color: #047857; font-weight: 600; }
+  .msum { font-weight: 700; font-size: 16px; cursor: pointer; }
+  .msum span { font-weight: 600; color: var(--ink-600); margin-left: 8px; }
+  .mgrid { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(320px, 1.6fr); gap: 22px; margin-top: 12px; }
+  @media (max-width: 760px) { .mgrid { grid-template-columns: 1fr; } }
+  .mgrid h4 { margin: 0 0 8px; font-size: 15px; }
+  .small:not(.btn) { font-size: 14px; color: var(--ink-600); margin: 0 0 10px; }
+  .mgroup { margin: 0 0 10px; }
+  .mgroup b { display: block; font-size: 14px; margin-bottom: 4px; }
+  .mchip { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; margin: 0 6px 6px 0; font-size: 14px; background: var(--card); }
+  .ctl-form { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  select { font: 16px var(--font-sans); padding: 8px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink-900); min-height: 40px; }
+  table.ctl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.ctl th { text-align: left; color: var(--ink-600); font-weight: 600; border-bottom: 1px solid var(--line); padding: 6px 6px; }
+  table.ctl td { border-bottom: 1px solid var(--line); padding: 6px 6px; }
+  table.ctl td.nomatch { color: #b45309; }
+  table.ctl button { border: 0; background: none; color: var(--ink-400); cursor: pointer; font-size: 16px; }
+  .badge { background: #dc2626; color: #fff; border-radius: 999px; font-size: 12px; padding: 1px 8px; margin-left: 6px; }
+  .hday { font-family: var(--font-sans); font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-600); margin: 22px 0 8px; }
+  .hrow { display: flex; gap: 12px; align-items: baseline; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 8px; padding: 9px 14px; margin: 0 0 6px; font-family: var(--font-sans); font-size: 15px; }
+  .hrow time { color: var(--ink-400); font-variant-numeric: tabular-nums; min-width: 44px; font-size: 14px; }
+  .hrow b { white-space: nowrap; }
+  .hrow .txt { flex: 1; min-width: 0; }
+  .hrow.new { background: color-mix(in srgb, var(--c) 8%, var(--card)); }
+  .hrow .newtag { font-size: 11px; font-weight: 700; color: #dc2626; text-transform: uppercase; }
+  .taskbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 14px 18px; font-family: var(--font-sans); font-size: 15px; color: var(--ink-900); }
+  .taskbar .tb-title { font-weight: 700; }
+  .taskbar label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+  .taskbar input { width: 80px; }
+  .taskbar .hint { flex-basis: 100%; font-size: 13px; color: var(--ink-600); }
+  .btn.add { background: var(--c); color: #fff; font-size: 15px; padding: 10px 18px; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 14px; align-items: end; }
+  .settings label.field { margin: 0; }
+  .settings .hint { grid-column: 1 / -1; font-size: 14px; margin: 0; }
+  details.card > summary { font-family: var(--font-sans); font-weight: 700; color: var(--ink-900); cursor: pointer; }
+  details.card[open] > summary { margin-bottom: 12px; }
+
+  .weeknav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0 10px; }
+  .taskbar .tb-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  #st-save, #copy-week { min-height: 42px; font-size: 15px; padding: 10px 16px; }
+  .weeknav h2 { font-family: var(--font-sans); font-size: 18px; margin: 0 8px; flex: 1 1 auto; }
+  .weeks { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; margin-bottom: 6px; scrollbar-width: thin; }
+  .weeks button {
+    flex: 0 0 auto; font-family: var(--font-sans); font-size: 12.5px; line-height: 1.25; text-align: left;
+    border: 1.5px solid var(--line); background: var(--card); color: var(--ink-600); border-radius: 8px; padding: 5px 9px; cursor: pointer;
+  }
+  .weeks button b { display: block; color: var(--ink-900); font-size: 13px; }
+  .weeks button[aria-current="true"] { border-color: var(--maroon-700); background: var(--cream-100); }
+
+  .gridwrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .grid { display: grid; grid-template-columns: 48px repeat(7, minmax(108px, 1fr)); min-width: 812px; font-family: var(--font-sans); }
+  .grid .head { position: sticky; top: 0; background: var(--cream-50); border-bottom: 1px solid var(--line); padding: 8px 6px; font-size: 13px; font-weight: 700; text-align: center; z-index: 3; }
+  .grid .head small { display: block; font-weight: 500; color: var(--ink-600); }
+  .grid .head.out { color: var(--ink-400); }
+  .hours { position: relative; }
+  .hours span { position: absolute; right: 6px; font-size: 11px; color: var(--ink-400); transform: translateY(-50%); }
+  .col { position: relative; border-left: 1px solid var(--line); cursor: crosshair; user-select: none; -webkit-user-select: none; }
+  .col.out { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--grid) 6px 7px); cursor: not-allowed; }
+  .col .hl { position: absolute; left: 0; right: 0; border-top: 1px solid var(--grid); pointer-events: none; }
+  .s {
+    position: absolute; left: 7px; right: 7px; z-index: 2; border-radius: 6px; padding: 3px 6px; overflow: hidden;
+    background: var(--c); color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; line-height: 1.25;
+    border: 0; text-align: left; font-family: inherit;
+  }
+  .s small { display: block; font-weight: 500; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .s.booked { background: var(--booked); color: var(--booked-ink); text-decoration: none; }
+  .ghostsel { position: absolute; left: 3px; right: 3px; z-index: 5; border-radius: 7px; background: color-mix(in srgb, var(--c) 30%, transparent); border: 2px solid var(--c); pointer-events: none; font-size: 12px; font-weight: 700; padding: 3px 6px; }
+  .grid.pub { grid-template-columns: 40px repeat(var(--n), minmax(58px, 1fr)); min-width: 0; }
+  .grid.pub .col { cursor: default; }
+  .grid.pub .s { cursor: pointer; left: calc(4px + var(--l) * (100% - 8px) / var(--k)); right: auto; width: calc((100% - 8px) / var(--k) - 3px); padding: 3px 5px; }
+  .grid.pub .s small { white-space: normal; }
+  .grid.pub .head.today { color: var(--maroon-700); }
+  @media (max-width: 600px) { .grid.pub .s { font-size: 11px; padding: 2px 3px; } .grid.pub .s small { display: none; } }
+  .legend-team { display: flex; gap: 14px; flex-wrap: wrap; font-family: var(--font-sans); font-size: 13px; color: var(--ink-600); margin: 10px 0; }
+  .legend-team span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend-team i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+  .orphans { font-family: var(--font-sans); font-size: 14px; }
+  .orphans li { margin: 4px 0; }
+
+  dialog { border: 1px solid var(--line); border-radius: 14px; padding: 20px; max-width: min(420px, calc(100vw - 32px)); width: 100%; background: var(--card); color: var(--ink-900); }
+  dialog::backdrop { background: rgba(20, 10, 8, .45); }
+  dialog h3 { font-family: var(--font-sans); margin: 0 0 4px; font-size: 18px; }
+  dialog p.sub { font-family: var(--font-sans); margin: 0 0 14px; color: var(--ink-600); font-size: 14px; }
+  dialog .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  dialog .btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 14px; }
+  dialog .btns .spacer { flex: 1; }
+
+  @media (max-width: 480px) {
+    header.masthead h1 { font-size: 23px; }
+    .slot .time { min-width: 92px; font-size: 15px; }
+    .pick { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { .tray { transition: none; } }
+
+  /* ---------------- Style A : clair et épuré ---------------- */
+  :root { --bg:#f7f7f5; --card:#fff; --line:#e6e6e3; --grid:#f0f0ee; --ink-900:#1f2328; --ink-600:#5b6168; --ink-400:#8b9096;
+    --cream-50:#fafaf9; --cream-100:#f1f1ef; --maroon-700:#1f2328; --maroon-900:#1f2328; --gold-500:#1f2328; --booked:#eceae6; --booked-ink:#5b6168;
+    --font-serif: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#16181b; --card:#1e2125; --line:#30343a; --grid:#262a2f;
+    --ink-900:#e9ebee; --ink-600:#a9afb6; --ink-400:#7f868e; --cream-50:#22262a; --cream-100:#2a2e33; --maroon-700:#e9ebee; --maroon-900:#e9ebee; --gold-500:#e9ebee; --booked:#2a2e33; --booked-ink:#a9afb6; } }
+  :root[data-theme="dark"] { --bg:#16181b; --card:#1e2125; --line:#30343a; --grid:#262a2f;
+    --ink-900:#e9ebee; --ink-600:#a9afb6; --ink-400:#7f868e; --cream-50:#22262a; --cream-100:#2a2e33; --maroon-700:#e9ebee; --maroon-900:#e9ebee; --gold-500:#e9ebee; --booked:#2a2e33; --booked-ink:#a9afb6; }
+  body { font-family: var(--font-sans); }
+  header.masthead { background: var(--card); color: var(--ink-900); border-bottom: 1px solid var(--line); text-align: left; padding: 18px 0; }
+  header.masthead .kicker { color: var(--ink-400); }
+  header.masthead h1 { font-size: 22px; }
+  .s:not(.booked) { background: color-mix(in srgb, var(--c) 14%, var(--card)); color: var(--ink-900); border-left: 4px solid var(--c); }
+  .s.booked { background: repeating-linear-gradient(135deg, var(--booked) 0 8px, color-mix(in srgb, var(--booked) 70%, var(--card)) 8px 14px); border-left: 4px solid color-mix(in srgb, var(--c) 45%, var(--booked)); }
+  .s small { opacity: .8; }
+  .chip[aria-pressed="true"] { background: var(--ink-900); color: var(--card); border-color: var(--ink-900); }
+  .btn.main { background: var(--ink-900); color: var(--card); }
+  .grid.pub .head.today { color: var(--ink-900); }
+</style>
+</head>
+<body>
+
+<!-- ============================ Participant view ============================ -->
+<div id="view-public" hidden>
+  <header class="masthead">
+    <div class="wrap wide">
+      <p class="kicker" id="pub-kicker">Neuroscience study on consciousness · CRNL</p>
+      <h1 id="pub-h1">Available time slots</h1>
+    </div>
+  </header>
+  <main class="wrap wide">
+    <div class="teambar" id="coord-bar" hidden>
+      <div class="sans" style="font-size:15px;color:var(--ink-600)">Click a free slot to book it with the participant's code or first name. Click a booked slot to edit or free it.</div>
+      <div class="actions"><button class="btn line small" id="coord-logout" type="button">← All calendars</button></div>
+    </div>
+    <section id="coord-tools" class="card tools" hidden>
+      <div class="stats" id="stats"></div>
+      <div class="tools-row">
+        <label class="find">Find a participant <input type="text" id="find" placeholder="e.g. C014" autocomplete="off"></label>
+        <button class="btn line small" id="export" type="button">⬇ Export bookings (Excel)</button>
+      </div>
+      <div id="pcard" hidden></div>
+    </section>
+    <details class="card tools" id="matching" hidden>
+      <summary class="msum">Matching with meditators <span id="msum"></span></summary>
+      <div class="mgrid">
+        <div>
+          <h4>Still to recruit</h4>
+          <p class="sans small">Age tolerance ± <input type="number" id="tol" min="0" max="15" step="1" style="width:64px"> years</p>
+          <div id="missing"></div>
+        </div>
+        <div>
+          <h4>Controls</h4>
+          <form id="ctl-form" class="ctl-form">
+            <input type="text" id="ctl-code" placeholder="Code (C014)" required autocomplete="off" style="width:120px">
+            <select id="ctl-sex" required><option value="">Sex</option><option value="F">F</option><option value="M">M</option></select>
+            <input type="number" id="ctl-age" placeholder="Age" min="18" max="99" required style="width:80px">
+            <button class="btn main small" type="submit">Add</button>
+          </form>
+          <table class="ctl"><thead><tr><th>Code</th><th>Sex</th><th>Age</th><th>Matched with</th><th>Sessions</th><th></th></tr></thead><tbody id="ctl-body"></tbody></table>
+        </div>
+      </div>
+    </details>
+    <div class="legend" id="legend" hidden></div>
+    <div id="status" class="status" role="status">Loading slots…</div>
+    <div class="filters" id="filters" role="group" aria-label="Show sessions"></div>
+    <div class="weeknav">
+      <button class="btn line small" id="p-prev" type="button" aria-label="Previous week">←</button>
+      <button class="btn line small" id="p-next" type="button" aria-label="Next week">→</button>
+      <h2 id="p-week-title"></h2>
+    </div>
+    <div class="weeks" id="p-weeks" aria-label="Choose a week"></div>
+    <p class="status" id="p-detail" style="margin:0 0 10px">Tap or click a slot to see its details.</p>
+    <div class="gridwrap"><div class="grid pub" id="p-grid"></div></div>
+    <p class="sans" id="p-empty" style="font-size:14px;color:var(--ink-600);margin:10px 0 0" hidden></p>
+  </main>
+</div>
+
+<!-- ============================= Team view =============================== -->
+<div id="view-team" hidden>
+  <header class="masthead">
+    <div class="wrap wide">
+      <p class="kicker">Control study · CRNL</p>
+      <h1>Team area</h1>
+    </div>
+  </header>
+  <main class="wrap wide">
+    <div id="demo-banner" class="status warn" hidden style="margin-top:16px">Demo mode: data stays in this browser only.</div>
+
+    <section id="login" class="card login">
+      <h2>Open a calendar</h2>
+      <div class="pick" id="pick"></div>
+      <p class="error" id="login-error" hidden></p>
+      <button class="btn line" id="open-history" type="button" style="width:100%;margin-top:14px">History of changes <span class="badge" id="hist-badge" hidden></span></button>
+    </section>
+
+    <section id="history" hidden>
+      <div class="teambar">
+        <div class="who" style="--c:var(--ink-400)">History of changes</div>
+        <div class="actions"><button class="btn line small" id="hist-back" type="button">← All calendars</button></div>
+      </div>
+      <div class="filters" id="hist-filters" role="group" aria-label="Filter history"></div>
+      <div id="hist-list"></div>
+    </section>
+
+    <section id="team" hidden>
+      <div class="teambar">
+        <div class="who" id="who"></div>
+        <div class="actions">
+          <button class="btn line small" id="logout" type="button">← All calendars</button>
+        </div>
+      </div>
+
+      <form class="card taskbar" id="settings">
+        <span class="tb-title">Task settings</span>
+        <label>Task duration <input type="number" id="st-duree" min="15" max="600" step="5" required> min</label>
+        <label>Gap between sessions <input type="number" id="st-ecart" min="0" max="240" step="5" required> min</label>
+        <button class="btn line small" type="submit" id="st-save">Save</button>
+        <div class="tb-actions">
+          <button class="btn add" id="add" type="button">+ Add availability</button>
+          <button class="btn line small" id="copy-week" type="button">Copy this week…</button>
+        </div>
+      </form>
+
+      <div class="weeknav">
+        <button class="btn line small" id="prev" type="button" aria-label="Previous week">←</button>
+        <button class="btn line small" id="next" type="button" aria-label="Next week">→</button>
+        <h2 id="week-title"></h2>
+      </div>
+      <div class="weeks" id="weeks" aria-label="Weeks until end of March"></div>
+      <div class="legend-team">
+        <span>Click on a day to add one session, drag to add several. Drag a session to move it; click it to book, change or delete it.</span>
+        <span><i id="lg-free"></i>Free (click to book)</span>
+        <span><i style="background:var(--booked)"></i>Booked (click to free)</span>
+      </div>
+      <div class="gridwrap"><div class="grid" id="grid"></div></div>
+      <div id="orphans" class="card orphans" hidden></div>
+    </section>
+  </main>
+</div>
+
+<!-- Dialogs -->
+<dialog id="dlg-block">
+  <form method="dialog" id="block-form">
+    <h3 id="block-title">Availability</h3>
+    <p class="sub" id="block-sub"></p>
+    <label class="field">Day<input type="date" id="b-date" required></label>
+    <div class="row2">
+      <label class="field">Start<input type="time" id="b-debut" step="900" required></label>
+      <label class="field">End<input type="time" id="b-fin" step="900" required></label>
+    </div>
+    <label class="field">Repeat every week until (optional)<input type="date" id="b-repeat"></label>
+    <p class="sans" id="block-preview" style="font-size:13px;color:var(--ink-600);margin:0 0 6px"></p>
+    <p class="error" id="block-error" hidden></p>
+    <div class="btns">
+      <button class="btn danger small" id="b-delete" type="button">Delete</button>
+      <span class="spacer"></span>
+      <button class="btn line small" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn main small" id="b-save" type="button">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-slot">
+  <form method="dialog">
+    <h3 id="slot-title"></h3>
+    <p class="sub" id="slot-sub"></p>
+    <label class="field">Participant code or first name
+      <input type="text" id="slot-note" maxlength="40" autocomplete="off">
+    </label>
+    <p class="sans" style="font-size:13px;color:var(--ink-600);margin:0">First name or participant code only, never a surname. Anyone who has the page link can see it.</p>
+    <p class="sans" id="slot-others" style="font-size:13px;margin:10px 0 0" hidden></p>
+    <div class="btns">
+      <button class="btn line small" id="slot-edit" type="button">Change or delete…</button>
+      <span class="spacer"></span>
+      <button class="btn line small" value="cancel">Cancel</button>
+      <button class="btn line small" id="slot-savenote" type="button" hidden>Save name</button>
+      <button class="btn main small" id="slot-toggle" type="button"></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-copy">
+  <form method="dialog">
+    <h3>Copy this week</h3>
+    <p class="sub">This week's availability is copied to every following week up to the chosen date. Bookings are not copied.</p>
+    <label class="field">Until<input type="date" id="copy-until" required></label>
+    <div class="btns">
+      <button class="btn line small" value="cancel">Cancel</button>
+      <button class="btn main small" id="copy-go" type="button">Copy</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const P = CONFIG.paradigmes;
+  const byId = Object.fromEntries(P.map((p) => [p.id, p]));
+  const DEMO = !CONFIG.firebase;
+  const DAY0 = 7 * 60, DAY1 = 23 * 60, PXH = 52; // grid 7:00–23:00
+  const px = (m) => (m - DAY0) / 60 * PXH;
+
+  /* ------------------------------ Dates ------------------------------ */
+  const pad = (n) => String(n).padStart(2, "0");
+  const ymd = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  const parse = (s) => new Date(s + "T12:00:00");
+  const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+  const mondayOf = (s) => { const d = parse(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); };
+  const today = ymd(new Date());
+  const hm = (m) => m == null ? "" : Math.floor(m / 60) + ":" + pad(m % 60);
+  const toTime = (m) => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
+  const fromTime = (s) => { if (!s) return null; const [h, mi] = s.split(":").map(Number); return h * 60 + mi; };
+  const longDay = (s) => parse(s).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const dureeTxt = (min) => { const h = Math.floor(min / 60), m = min % 60; return "about " + (h ? h + " h" : "") + (m ? (h ? " " : "") + pad(m).replace(/^0/, "") + (h ? "" : " min") : ""); };
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+  /* ------------------------- Splitting into sessions ------------------------- */
+  function settingsOf(data, pid) { return Object.assign({}, byId[pid].defauts, (data[pid] && data[pid].reglages) || {}, { pauseDebut: null, pauseFin: null }); }
+
+  // Sessions that fit in a range [debut, fin] with the given settings
+  function fit(st, debut, fin) {
+    const dur = Math.max(15, +st.duree || 60), gap = Math.max(0, +st.ecart || 0);
+    const pd = st.pauseDebut == null ? null : +st.pauseDebut, pf = st.pauseFin == null ? null : +st.pauseFin;
+    const out = []; let t = debut;
+    while (t + dur <= fin) {
+      if (pd != null && pf != null && pf > pd && t < pf && t + dur > pd) { t = Math.max(t, pf); continue; }
+      out.push([t, t + dur]); t += dur + gap;
+    }
+    return out;
+  }
+  function slotsOf(data, pid) {
+    const st = settingsOf(data, pid);
+    const dur = Math.max(15, +st.duree || 60), gap = Math.max(0, +st.ecart || 0);
+    const pd = st.pauseDebut == null ? null : +st.pauseDebut, pf = st.pauseFin == null ? null : +st.pauseFin;
+    const blocks = Object.entries((data[pid] && data[pid].plages) || {}).map(([id, b]) => Object.assign({ id }, b));
+    const res = (data[pid] && data[pid].reserves) || {};
+    const out = new Map();
+    for (const b of blocks) {
+      const parts = b.s ? [[+b.debut, +b.fin]] : fit(st, +b.debut, +b.fin);
+      for (const [a, z] of parts) {
+        const key = b.date + "_" + a;
+        if (!out.has(key)) out.set(key, { key, pid, date: b.date, start: a, end: z, booked: !!res[key], block: b });
+      }
+    }
+    return { blocks, slots: [...out.values()].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start), res, st };
+  }
+
+  /* ------------------------------ Stockage ------------------------------ */
+  // Data tree: public/<pid>/{reglages, plages/<id>, reserves/<date_debut>}
+  //                prive/<pid>/notes/<date_debut>   (readable by the team only)
+  const store = DEMO ? demoStore() : firebaseStore();
+
+  function demoStore() {
+    const K = "planificateur-demo-v1";
+    let tree;
+    try { tree = JSON.parse(localStorage.getItem(K) || "null"); } catch (e) { tree = null; }
+    if (!tree) tree = seed();
+    const subs = [];
+    const get = (path) => path.split("/").reduce((o, k) => (o == null ? undefined : o[k]), tree);
+    const emit = () => subs.forEach((s) => s.cb(get(s.path) || {}));
+    const save = () => { try { localStorage.setItem(K, JSON.stringify(tree)); } catch (e) {} };
+    window.addEventListener("storage", (e) => { if (e.key === K) { try { tree = JSON.parse(e.newValue) || {}; } catch (x) {} emit(); } });
+    let session = null; try { session = sessionStorage.getItem(K + "-s"); } catch (e) {}
+    return {
+      watch(path, cb) { subs.push({ path, cb }); cb(get(path) || {}); },
+      unwatch(path) { for (let i = subs.length - 1; i >= 0; i--) if (subs[i].path === path) subs.splice(i, 1); },
+      set(path, val) {
+        const ks = path.split("/"); let o = tree;
+        for (const k of ks.slice(0, -1)) o = (o[k] = o[k] || {});
+        if (val == null) delete o[ks.at(-1)]; else o[ks.at(-1)] = val;
+        save(); emit(); return Promise.resolve();
+      },
+      update(base, obj) { for (const k in obj) this.set(base + "/" + k, obj[k]); return Promise.resolve(); },
+      ensureAuth() { return Promise.resolve(); },
+      login(pid) { session = pid; try { sessionStorage.setItem(K + "-s", pid); } catch (e) {} return Promise.resolve(pid); },
+      logout() { session = null; try { sessionStorage.removeItem(K + "-s"); } catch (e) {} return Promise.resolve(); },
+      onSession(cb) { cb(session); }
+    };
+    function seed() {
+      // A few example ranges to show how it works.
+      const t = { public: {}, prive: {} };
+      const mon = mondayOf(CONFIG.debut > today ? CONFIG.debut : today);
+      const add = (pid, d, a, b) => { ((t.public[pid] ||= {}).plages ||= {})[uid()] = { date: d, debut: a, fin: b }; };
+      for (let w = 0; w < 3; w++) {
+        const m = addDays(mon, 7 * w);
+        [0, 2, 4].forEach((i) => add("pps", addDays(m, i), 540, 1020));
+        [1, 3].forEach((i) => add("cfs", addDays(m, i), 540, 1020));
+        [1, 3].forEach((i) => add("fbi", addDays(m, i), 510, 1050));
+      }
+      t.public.pps.reserves = { [addDays(mon, 2) + "_540"]: true };
+      t.prive.pps = { notes: { [addDays(mon, 2) + "_540"]: "C014" } };
+      return t;
+    }
+  }
+
+  function firebaseStore() {
+    firebase.initializeApp(CONFIG.firebase);
+    const db = firebase.database(), auth = firebase.auth();
+        return {
+      watch(path, cb, onErr) { db.ref(path).on("value", (s) => cb(s.val() || {}), onErr || ((e) => console.error(e))); },
+      unwatch(path) { db.ref(path).off(); },
+      set(path, val) { return db.ref(path).set(val == null ? null : val); },
+      update(base, obj) { return db.ref(base).update(obj); },
+      ensureAuth() { return auth.currentUser ? Promise.resolve() : auth.signInAnonymously(); },
+      login(pid) { return auth.signInAnonymously().then(() => { try { localStorage.setItem("planificateur-role", pid); } catch (e) {} return pid; }); },
+      logout() { try { localStorage.removeItem("planificateur-role"); } catch (e) {} return Promise.resolve(); },
+      onSession(cb) { auth.onAuthStateChanged((u) => { let r = null; try { r = localStorage.getItem("planificateur-role"); } catch (e) {} cb(u ? r : null); }); }
+    };
+  }
+
+  /* ============================ Participant view ============================ */
+  let pubData = {}, pubStarted = false, filter = "all", coordMode = false, coordNotes = {};
+  const COORD = "coord";
+  let allSlots = [];
+
+  function startPublic() {
+    if (pubStarted) return; pubStarted = true;
+    renderLegend();
+    store.watch("public", (d) => { pubData = d; refreshPublic(); },
+      () => { const st = $("status"); st.className = "status warn"; st.textContent = "The slots could not be loaded. Please try again later."; });
+  }
+
+  function renderLegend() {
+    $("legend").innerHTML = ""; $("filters").innerHTML = "";
+    const all = document.createElement("button");
+    all.className = "chip"; all.type = "button"; all.textContent = "All sessions"; all.dataset.f = "all";
+    $("filters").appendChild(all);
+    for (const p of P) {
+      const li = document.createElement("div");
+      li.className = "legend-item"; li.style.setProperty("--c", p.couleur);
+      li.innerHTML = '<div><div class="name"></div><div class="meta"></div></div>';
+      li.querySelector(".meta").textContent = p.description;
+      li.dataset.pid = p.id;
+      $("legend").appendChild(li);
+      const b = document.createElement("button");
+      b.className = "chip"; b.type = "button"; b.dataset.f = p.id; b.style.setProperty("--c", p.couleur);
+      b.innerHTML = '<span class="dot"></span><span></span>'; b.lastChild.textContent = p.nom;
+      $("filters").appendChild(b);
+    }
+    $("filters").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; filter = b.dataset.f; renderList(); });
+  }
+
+  function refreshPublic() {
+    allSlots = [];
+    for (const p of P) {
+      const { slots, st } = slotsOf(pubData, p.id);
+      const li = $("legend").querySelector('[data-pid="' + p.id + '"] .name');
+      if (li) li.textContent = p.nom + " · " + dureeTxt(+st.duree);
+      const ch = $("filters").querySelector('[data-f="' + p.id + '"] span:last-child'); if (ch) ch.textContent = p.nom + " · " + dureeTxt(+st.duree).replace("about ", "");
+      for (const s of slots) if ((coordMode || !s.booked) && (coordMode ? s.date >= today : s.date > today) && s.date <= CONFIG.fin)
+        allSlots.push(Object.assign({}, s, { key: p.id + "|" + s.key, rk: s.key, p, dur: +st.duree }));
+    }
+    allSlots.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start || P.indexOf(a.p) - P.indexOf(b.p)));
+    const st = $("status");
+    const nFree = allSlots.filter((s) => !s.booked).length;
+    if (DEMO) { st.className = "status warn"; st.textContent = "Demo mode: these slots are examples."; }
+    else { st.className = "status"; st.textContent = nFree + " free slots · updated live"; }
+    renderList(); renderTools();
+  }
+
+  const slotText = (s) => s.p.nom + " (" + dureeTxt(s.dur) + "): " + longDay(s.date) + ", " + hm(s.start) + "–" + hm(s.end);
+  let pWeek = null;
+  const pFirst = mondayOf(today < CONFIG.debut ? today : CONFIG.debut), pLast = mondayOf(CONFIG.fin);
+  $("p-prev").addEventListener("click", () => { if (pWeek > pFirst) { pWeek = addDays(pWeek, -7); renderList(); } });
+  $("p-next").addEventListener("click", () => { if (pWeek < pLast) { pWeek = addDays(pWeek, 7); renderList(); } });
+
+  function renderList() {
+    for (const b of $("filters").children) b.setAttribute("aria-pressed", String(b.dataset.f === filter));
+    const shown = allSlots.filter((s) => filter === "all" || s.p.id === filter);
+    if (pWeek == null) pWeek = shown.length ? mondayOf(shown[0].date) : pFirst;
+    if (pWeek < pFirst) pWeek = pFirst; if (pWeek > pLast) pWeek = pLast;
+    $("p-week-title").textContent = weekLabel(pWeek);
+    $("p-prev").disabled = pWeek <= pFirst; $("p-next").disabled = pWeek >= pLast;
+
+    // Week strip
+    const wb = $("p-weeks"); wb.innerHTML = "";
+    for (let m = pFirst; m <= pLast; m = addDays(m, 7)) {
+      const n = shown.filter((s) => !s.booked && s.date >= m && s.date <= addDays(m, 6)).length;
+      const b = document.createElement("button"); b.type = "button";
+      b.setAttribute("aria-current", String(m === pWeek));
+      b.innerHTML = "<b></b><span></span>";
+      b.firstChild.textContent = parse(m).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+      b.lastChild.textContent = n ? n + " slot" + (n > 1 ? "s" : "") : "—";
+      b.addEventListener("click", () => { pWeek = m; renderList(); });
+      wb.appendChild(b);
+      if (m === pWeek) requestAnimationFrame(() => b.scrollIntoView({ block: "nearest", inline: "center" }));
+    }
+
+    // Days shown: Mon-Fri, plus Sat/Sun when they have slots
+    const wk = shown.filter((s) => s.date >= pWeek && s.date <= addDays(pWeek, 6));
+    const days = [...Array(7)].map((_, i) => addDays(pWeek, i)).filter((d, i) => i < 5 || wk.some((s) => s.date === d));
+    let lo = 8 * 60, hi = 18 * 60;
+    for (const s of wk) { lo = Math.min(lo, Math.floor(s.start / 60) * 60); hi = Math.max(hi, Math.ceil(s.end / 60) * 60); }
+    const PX = 48, y = (m) => (m - lo) / 60 * PX, H = y(hi);
+
+    const g = $("p-grid"); g.innerHTML = ""; g.style.setProperty("--n", days.length);
+    g.appendChild(document.createElement("div")).className = "head";
+    for (const d of days) {
+      const h = document.createElement("div"); h.className = "head" + (d === today ? " today" : "");
+      const dt = parse(d); h.innerHTML = "<span></span><small></small>";
+      h.firstChild.textContent = cap(dt.toLocaleDateString("en-GB", { weekday: "short" }));
+      h.lastChild.textContent = dt.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+      g.appendChild(h);
+    }
+    const hours = document.createElement("div"); hours.className = "hours"; hours.style.height = H + "px";
+    for (let m = lo + 60; m < hi; m += 60) { const t = document.createElement("span"); t.style.top = y(m) + "px"; t.textContent = m / 60 + ":00"; hours.appendChild(t); }
+    g.appendChild(hours);
+    for (const d of days) {
+      const col = document.createElement("div"); col.className = "col" + (d <= today || d > CONFIG.fin ? " out" : ""); col.style.height = H + "px";
+      for (let m = lo + 60; m < hi; m += 60) { const l = document.createElement("div"); l.className = "hl"; l.style.top = y(m) + "px"; col.appendChild(l); }
+      // Overlapping slots side by side
+      const ds = wk.filter((s) => s.date === d).sort((a, b) => a.start - b.start || P.indexOf(a.p) - P.indexOf(b.p));
+      const groups = []; let cur = null, curEnd = -1;
+      for (const s of ds) { if (!cur || s.start >= curEnd) { cur = []; groups.push(cur); curEnd = s.end; } cur.push(s); curEnd = Math.max(curEnd, s.end); }
+      for (const grp of groups) {
+        const lanes = [];
+        for (const s of grp) { let i = lanes.findIndex((e) => e <= s.start); if (i < 0) { i = lanes.length; lanes.push(0); } lanes[i] = s.end; s._l = i; }
+        for (const s of grp) {
+          const el = document.createElement("div"); el.className = "s" + (s.booked ? " booked" : "");
+          el.style.setProperty("--c", s.p.couleur); el.style.setProperty("--l", s._l); el.style.setProperty("--k", lanes.length);
+          el.style.top = (y(s.start) + 1) + "px"; el.style.height = (y(s.end) - y(s.start) - 2) + "px";
+          el.textContent = hm(s.start) + "–" + hm(s.end);
+          const sm = document.createElement("small");
+          sm.textContent = s.booked ? ((coordNotes[s.pid] || {})[s.rk] || "Booked") + " · " + s.p.code : (coordMode ? s.p.code : s.p.nom);
+          el.appendChild(sm);
+          el.title = slotText(s); el.setAttribute("aria-label", slotText(s)); el.tabIndex = 0;
+          el.addEventListener("click", () => { if (coordMode) openSlot(s); else $("p-detail").textContent = cap(slotText(s)); });
+          col.appendChild(el);
+        }
+      }
+      g.appendChild(col);
+    }
+    const e = $("p-empty");
+    e.hidden = wk.length > 0;
+    e.textContent = shown.length ? "No free slots this week. Use the arrows or the week strip to see other weeks." : "No slots available at the moment. Feel free to write to me directly with your availability.";
+  }
+
+  /* ============================== Team view ============================== */
+  let me = null, teamData = {}, notes = {}, week = mondayOf(today < CONFIG.debut ? CONFIG.debut : today), pickPid = null, teamStarted = false;
+  const firstWeek = mondayOf(today < CONFIG.debut ? today : CONFIG.debut), lastWeek = mondayOf(CONFIG.fin);
+  if (week > lastWeek) week = lastWeek;
+
+  function startTeam() {
+    $("demo-banner").hidden = !DEMO;
+    watchHistory();
+    if (teamStarted) return; teamStarted = true;
+    const pick = $("pick");
+    for (const p of P) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "btn line"; b.textContent = p.code; b.style.setProperty("--c", p.couleur); b.dataset.pid = p.id;
+      pick.appendChild(b);
+    }
+    const cb = document.createElement("button");
+    cb.type = "button"; cb.className = "btn line"; cb.textContent = "Booking"; cb.style.setProperty("--c", "var(--gold-500)"); cb.dataset.pid = COORD;
+    cb.style.gridColumn = "1 / -1"; pick.appendChild(cb);
+    const markPick = () => { for (const b of pick.children) b.setAttribute("aria-pressed", String(b.dataset.pid === pickPid)); };
+    pick.addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      pickPid = b.dataset.pid; markPick(); $("login-error").hidden = true;
+      store.login(pickPid).then(() => setMe(pickPid))
+        .catch(() => { $("login-error").textContent = "Could not connect. Check your internet connection and try again."; $("login-error").hidden = false; });
+    });
+    markPick();
+    $("logout").addEventListener("click", () => store.logout().then(() => setMe(null)));
+    store.onSession((pid) => setMe(pid === COORD || byId[pid] ? pid : null));
+  }
+
+  let watching = null;
+  function setMe(pid) {
+    if (pid === COORD) { me = null; startCoord(); return; }
+    if (coordMode && !pid) { stopCoord(); }
+    me = pid;
+    if (location.hash === "#history") return;
+    $("history").hidden = true;
+    $("login").hidden = !!me; $("team").hidden = !me;
+    if (!me) return;
+    {
+      if (watching && store.unwatch) { store.unwatch("public/" + watching); store.unwatch("prive/" + watching + "/notes"); }
+      watching = me;
+      const pid = me;
+      store.watch("public/" + pid, (d) => { if (me !== pid) return; teamData = { [pid]: d }; normalise(); renderTeam(); });
+      store.watch("prive/" + pid + "/notes", (d) => { if (me !== pid) return; notes = d; renderTeam(); });
+    }
+    const p = byId[me];
+    document.querySelector("#view-team").style.setProperty("--c", p.couleur);
+    $("who").textContent = p.code;
+    $("lg-free").style.background = p.couleur;
+  }
+
+  function fillSettings(st) {
+    if (document.activeElement && $("settings").contains(document.activeElement)) return;
+    $("st-duree").value = st.duree; $("st-ecart").value = st.ecart;
+  }
+  $("settings").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const nd = Math.max(15, +$("st-duree").value || 60), ne = Math.max(0, +$("st-ecart").value || 0);
+    store.set("public/" + me + "/reglages", { duree: nd, ecart: ne });
+    logChange(me, "Task settings: duration " + nd + " min, gap " + ne + " min");
+    $("st-save").textContent = "Saved ✓"; setTimeout(() => { $("st-save").textContent = "Save"; }, 1500);
+  });
+
+  function weekLabel(m) {
+    const a = parse(m), b = parse(addDays(m, 6));
+    return "Week of " + a.toLocaleDateString("en-GB", { day: "numeric", month: "long" }) + " to " + b.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  }
+  const inRange = (d) => d >= today && d <= CONFIG.fin;
+
+  // Overlapping sessions are shown side by side.
+  function lanes(list) {
+    list.sort((a, b) => a.start - b.start);
+    let grp = [], end = -1;
+    const flush = () => { const ln = []; for (const s of grp) { let i = ln.findIndex((e) => e <= s.start); if (i < 0) { i = ln.length; ln.push(0); } ln[i] = s.end; s._l = i; } for (const s of grp) s._k = ln.length; grp = []; };
+    for (const s of list) { if (grp.length && s.start >= end) flush(); grp.push(s); end = Math.max(end, s.end); }
+    flush();
+  }
+  function renderTeam() {
+    if (!me) return;
+    const p = byId[me];
+    const { blocks, slots, res, st } = slotsOf(teamData, me);
+    fillSettings(st);
+    $("week-title").textContent = weekLabel(week);
+    $("prev").disabled = week <= firstWeek; $("next").disabled = week >= lastWeek;
+
+    // Week strip until end of March
+    const wb = $("weeks"); wb.innerHTML = "";
+    for (let m = firstWeek; m <= lastWeek; m = addDays(m, 7)) {
+      const ws = slots.filter((s) => s.date >= m && s.date <= addDays(m, 6));
+      const b = document.createElement("button"); b.type = "button";
+      b.setAttribute("aria-current", String(m === week));
+      b.innerHTML = "<b></b><span></span>";
+      b.firstChild.textContent = parse(m).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+      const nb = ws.filter((s) => s.booked).length;
+      b.lastChild.textContent = ws.length ? (ws.length - nb) + " free · " + nb + " booked" : "—";
+      b.addEventListener("click", () => { week = m; renderTeam(); });
+      wb.appendChild(b);
+      if (m === week) requestAnimationFrame(() => b.scrollIntoView({ block: "nearest", inline: "center" }));
+    }
+
+    // Grille
+    const g = $("grid"); g.innerHTML = "";
+    g.appendChild(document.createElement("div")).className = "head";
+    const days = [...Array(7)].map((_, i) => addDays(week, i));
+    for (const d of days) {
+      const h = document.createElement("div"); h.className = "head" + (inRange(d) ? "" : " out");
+      const dt = parse(d);
+      h.innerHTML = "<span></span><small></small>";
+      h.firstChild.textContent = cap(dt.toLocaleDateString("en-GB", { weekday: "short" }));
+      h.lastChild.textContent = dt.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+      g.appendChild(h);
+    }
+    const H = px(DAY1);
+    const hours = document.createElement("div"); hours.className = "hours"; hours.style.height = H + "px";
+    for (let m = DAY0 + 60; m < DAY1; m += 60) { const s = document.createElement("span"); s.style.top = px(m) + "px"; s.textContent = m / 60 + ":00"; hours.appendChild(s); }
+    g.appendChild(hours);
+    for (const d of days) {
+      const col = document.createElement("div"); col.className = "col" + (inRange(d) ? "" : " out"); col.style.height = H + "px"; col.dataset.date = d;
+      for (let m = DAY0 + 60; m < DAY1; m += 60) { const l = document.createElement("div"); l.className = "hl"; l.style.top = px(m) + "px"; col.appendChild(l); }
+      const daySlots = slots.filter((s) => s.date === d);
+      lanes(daySlots);
+      for (const s of daySlots) {
+        const el = document.createElement("button"); el.type = "button"; el.className = "s" + (s.booked ? " booked" : "");
+        el.style.top = (px(s.start) + 1) + "px"; el.style.height = (px(s.end) - px(s.start) - 2) + "px";
+        if (s._k > 1) { el.style.left = "calc(4px + " + s._l + " * (100% - 8px) / " + s._k + ")"; el.style.right = "auto"; el.style.width = "calc((100% - 8px) / " + s._k + " - 3px)"; }
+        el.textContent = hm(s.start) + "–" + hm(s.end);
+        const sm = document.createElement("small"); sm.textContent = s.booked ? "Booked" + (notes[s.key] ? " · " + notes[s.key] : "") : "Free";
+        el.appendChild(sm);
+        el.addEventListener("click", (ev) => { ev.stopPropagation(); if (el.dataset.moved) { delete el.dataset.moved; return; } openSlot(s); });
+        enableMove(el, s, st);
+        col.appendChild(el);
+      }
+      if (inRange(d)) enableDrag(col, st);
+      g.appendChild(col);
+    }
+
+    // Bookings that no longer match a slot (availability deleted or length changed)
+    const keys = new Set(slots.map((s) => s.key));
+    const orph = Object.keys(res).filter((k) => !keys.has(k) && k.split("_")[0] >= today).sort();
+    const o = $("orphans"); o.hidden = !orph.length; o.innerHTML = "";
+    if (orph.length) {
+      const h = document.createElement("p"); h.style.margin = "0 0 6px"; h.innerHTML = "<b>Bookings outside the calendar</b> (the availability was deleted or the session length changed):";
+      const ul = document.createElement("ul"); ul.style.margin = "0"; ul.style.paddingLeft = "20px";
+      for (const k of orph) {
+        const [d, t] = k.split("_");
+        const li = document.createElement("li"); li.textContent = cap(longDay(d)) + ", " + hm(+t) + (notes[k] ? " · " + notes[k] : "") + " ";
+        const x = document.createElement("button"); x.type = "button"; x.className = "btn line small"; x.textContent = "Remove";
+        x.addEventListener("click", () => { store.set("public/" + me + "/reserves/" + k, null); store.set("prive/" + me + "/notes/" + k, null); logChange(me, "Removed booking: " + shortDay(d) + ", " + hm(+t)); });
+        li.appendChild(x); ul.appendChild(li);
+      }
+      o.append(h, ul);
+    }
+  }
+
+  function enableDrag(col, st) {
+    const snap = (y) => Math.min(DAY1, Math.max(DAY0, Math.round((DAY0 + y / PXH * 60) / 15) * 15));
+    let a = null, ghost = null, id = null;
+    col.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || e.target.closest(".s")) return;
+      const y = e.clientY - col.getBoundingClientRect().top;
+      if (e.pointerType === "touch") { // on phones: a tap opens the form
+        const t = snap(y);
+        col.addEventListener("click", function once() { col.removeEventListener("click", once); addBlock(col.dataset.date, t, t); }, { once: true });
+        return;
+      }
+      e.preventDefault();
+      a = snap(y); id = e.pointerId; col.setPointerCapture(id);
+      ghost = document.createElement("div"); ghost.className = "ghostsel"; col.appendChild(ghost); draw(a);
+    });
+    col.addEventListener("pointermove", (e) => { if (a == null || e.pointerId !== id) return; draw(snap(e.clientY - col.getBoundingClientRect().top)); });
+    col.addEventListener("pointerup", (e) => {
+      if (a == null || e.pointerId !== id) return;
+      const b = snap(e.clientY - col.getBoundingClientRect().top);
+      ghost.remove(); ghost = null;
+      const s = Math.min(a, b), f = Math.max(a, b); a = null;
+      addBlock(col.dataset.date, s, f - s >= 30 ? f : s); // a simple click gives one session
+    });
+    col.addEventListener("pointercancel", () => { if (ghost) ghost.remove(); ghost = null; a = null; });
+    function draw(b) {
+      const s = Math.min(a, b), f = Math.max(a, b, a + 15);
+      ghost.style.top = px(s) + "px"; ghost.style.height = (px(f) - px(s)) + "px"; ghost.textContent = hm(s) + "–" + hm(f);
+    }
+  }
+
+  /* ----- Move a session by dragging it (keeps its length, 15-minute steps) ----- */
+  function enableMove(el, s, st) {
+    el.style.touchAction = "none";
+    el.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      if (e.button !== 0) return;
+      const sx = e.clientX, sy = e.clientY, dur = s.end - s.start;
+      let moved = false, target = null;
+      const cols = [...document.querySelectorAll("#grid .col")];
+      const onMove = (ev) => {
+        const dy = ev.clientY - sy, dx = ev.clientX - sx;
+        if (!moved && Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
+        moved = true; el.style.zIndex = 6; el.style.opacity = ".9"; el.style.boxShadow = "0 6px 16px rgba(0,0,0,.25)";
+        const delta = Math.round(dy / PXH * 60 / 15) * 15;
+        const start = Math.max(DAY0, Math.min(24 * 60 - dur, s.start + delta));
+        const col = cols.find((c) => { const r = c.getBoundingClientRect(); return ev.clientX >= r.left && ev.clientX < r.right; }) || el.parentElement;
+        const r0 = el.parentElement.getBoundingClientRect(), r1 = col.getBoundingClientRect();
+        el.style.transform = "translate(" + (r1.left - r0.left) + "px," + (px(start) - px(s.start)) + "px)";
+        el.firstChild.textContent = hm(start) + "–" + hm(start + dur);
+        target = { date: col.dataset.date, start };
+      };
+      const onUp = () => {
+        document.removeEventListener("pointermove", onMove); document.removeEventListener("pointerup", onUp);
+        if (!moved) return;
+        el.dataset.moved = "1";
+        if (!target || !inRange(target.date) || (target.date === s.date && target.start === s.start)) { renderTeam(); return; }
+        moveSession(s, st, target.date, target.start);
+      };
+      document.addEventListener("pointermove", onMove); document.addEventListener("pointerup", onUp);
+    });
+  }
+  function moveSession(s, st, date, start) {
+    const dur = s.end - s.start, upd = {};
+    upd[s.block.id] = { date, debut: start, fin: start + dur, s: true };
+    store.update("public/" + me + "/plages", upd);
+    logChange(me, "Moved session: " + when(s.date, s.start, s.end) + " → " + when(date, start, start + dur) + (s.booked ? " (booked" + (notes[s.key] ? ", " + notes[s.key] : "") + ")" : ""));
+    if (s.booked) {
+      const nk = date + "_" + start, note = notes[s.key];
+      store.set("public/" + me + "/reserves/" + s.key, null); store.set("public/" + me + "/reserves/" + nk, true);
+      if (note) { store.set("prive/" + me + "/notes/" + s.key, null); store.set("prive/" + me + "/notes/" + nk, note); }
+    }
+  }
+
+  /* ----- History of changes ----- */
+  const shortDay = (d) => parse(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  const when = (d, a, z) => shortDay(d) + ", " + hm(a) + "–" + hm(z);
+  function logChange(pid, text) {
+    store.set("public/historique/" + uid(), { ts: Date.now(), by: coordMode ? "Booking" : (byId[me] ? byId[me].code : "?"), pid, text });
+  }
+  let hist = {}, histFilter = "all", histWatching = false;
+  const SEEN = "planificateur-history-seen";
+  const lastSeen = () => { try { return +localStorage.getItem(SEEN) || 0; } catch (e) { return 0; } };
+  function watchHistory() {
+    if (histWatching) return; histWatching = true;
+    store.ensureAuth().then(() => store.watch("public/historique", (d) => { hist = d || {}; updateBadge(); if (!$("history").hidden) renderHistory(); }));
+  }
+  function updateBadge() {
+    const n = Object.values(hist).filter((h) => h.ts > lastSeen()).length;
+    $("hist-badge").hidden = !n; $("hist-badge").textContent = n + " new";
+  }
+  function renderHistory() {
+    const f = $("hist-filters");
+    if (!f.children.length) {
+      for (const [id, label, c] of [["all", "All", "var(--ink-400)"], ...P.map((p) => [p.id, p.code, p.couleur])]) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.dataset.f = id; b.style.setProperty("--c", c);
+        b.innerHTML = id === "all" ? "" : '<span class="dot"></span>'; b.append(label); f.appendChild(b);
+      }
+      f.addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; histFilter = b.dataset.f; renderHistory(); });
+    }
+    for (const b of f.children) b.setAttribute("aria-pressed", String(b.dataset.f === histFilter));
+    const seen = renderHistory.seen;
+    const items = Object.values(hist).filter((h) => histFilter === "all" || h.pid === histFilter).sort((a, b) => b.ts - a.ts);
+    const list = $("hist-list"); list.innerHTML = "";
+    if (!items.length) { list.innerHTML = '<div class="empty">No changes yet.</div>'; return; }
+    let day = null;
+    const t0 = ymd(new Date()), t1 = addDays(t0, -1);
+    for (const h of items) {
+      const d = ymd(new Date(h.ts));
+      if (d !== day) {
+        day = d; const hd = document.createElement("div"); hd.className = "hday";
+        hd.textContent = d === t0 ? "Today" : d === t1 ? "Yesterday" : cap(longDay(d)); list.appendChild(hd);
+      }
+      const row = document.createElement("div"); row.className = "hrow" + (h.ts > seen ? " new" : "");
+      row.style.setProperty("--c", byId[h.pid] ? byId[h.pid].couleur : "var(--ink-400)");
+      const tm = document.createElement("time"); tm.textContent = new Date(h.ts).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+      const by = document.createElement("b"); by.textContent = h.by;
+      const tx = document.createElement("span"); tx.className = "txt"; tx.textContent = (h.by !== (byId[h.pid] || {}).code && byId[h.pid] ? byId[h.pid].code + " · " : "") + h.text;
+      row.append(tm, by, tx);
+      if (h.ts > seen) { const n = document.createElement("span"); n.className = "newtag"; n.textContent = "new"; row.appendChild(n); }
+      list.appendChild(row);
+    }
+  }
+  function openHistory() {
+    renderHistory.seen = lastSeen();
+    $("login").hidden = true; $("team").hidden = true; $("history").hidden = false;
+    document.title = "History · slots";
+    renderHistory();
+    try { localStorage.setItem(SEEN, String(Date.now())); } catch (e) {}
+    updateBadge();
+  }
+  $("open-history").addEventListener("click", () => { location.hash = "#history"; });
+  $("hist-back").addEventListener("click", () => { store.logout().then(() => { coordMode = false; me = null; location.hash = "#equipe"; }); });
+
+  // Every session is stored as its own item: a range is split into sessions when it is created.
+  function sessionsFor(debut, fin) {
+    const st = settingsOf(teamData, me), dur = +st.duree || 60;
+    const ss = fit(st, debut, fin);
+    return ss.length ? ss : [[debut, Math.min(24 * 60, debut + dur)]];
+  }
+  function addBlock(date, debut, fin) {
+    const ss = sessionsFor(debut, fin), upd = {};
+    for (const [a, z] of ss) upd[uid()] = { date, debut: a, fin: z, s: true };
+    store.update("public/" + me + "/plages", upd);
+    logChange(me, "Added " + (ss.length > 1 ? ss.length + " sessions: " : "session: ") + shortDay(date) + ", " + ss.map(([a, z]) => hm(a) + "–" + hm(z)).join(", "));
+  }
+  // One-time clean-up: old multi-session ranges become one item per session.
+  function normalise() {
+    if (!me || !byId[me]) return;
+    const { blocks } = slotsOf(teamData, me), st = settingsOf(teamData, me), upd = {};
+    for (const b of blocks) {
+      if (b.s) continue;
+      upd[b.id] = null;
+      for (const [a, z] of fit(st, +b.debut, +b.fin)) upd[uid()] = { date: b.date, debut: a, fin: z, s: true };
+    }
+    if (Object.keys(upd).length) store.update("public/" + me + "/plages", upd);
+  }
+
+  /* ----- Availability dialog ----- */
+  let editing = null;
+  function openBlock(b) {
+    editing = b;
+    $("block-title").textContent = b.id ? "Change this session" : "Add availability";
+    $("block-sub").textContent = b.id ? "Change the day or times of this session." : "The times you enter are split into sessions of the task duration.";
+    $("b-date").value = b.date || week; $("b-date").min = today; $("b-date").max = CONFIG.fin;
+    $("b-debut").value = toTime(+b.debut); $("b-fin").value = toTime(+b.fin);
+    $("b-repeat").value = ""; $("b-repeat").max = CONFIG.fin;
+    $("b-delete").hidden = !b.id || !!b.booked; $("block-error").hidden = true;
+    $("b-repeat").closest("label").hidden = !!b.id; preview();
+    $("dlg-block").showModal();
+  }
+  $("add").addEventListener("click", () => {
+    const st = settingsOf(teamData, me);
+    const d = [...Array(7)].map((_, i) => addDays(week, i)).find(inRange) || today;
+    openBlock({ date: d, debut: 540, fin: Math.min(DAY1, 540 + (+st.duree || 60)) });
+  });
+  function preview() {
+    const debut = fromTime($("b-debut").value), fin = fromTime($("b-fin").value);
+    if (debut == null || fin == null || fin <= debut) { $("block-preview").textContent = ""; return; }
+    if (editing && editing.id) { $("block-preview").textContent = ""; return; }
+    const ss = fit(settingsOf(teamData, me), debut, fin);
+    $("block-preview").textContent = ss.length ? ss.length + " session" + (ss.length > 1 ? "s" : "") + ": " + ss.map((x) => hm(x[0]) + "–" + hm(x[1])).join(", ")
+      + (ss[ss.length - 1][1] < fin ? ". The last session ends at " + hm(ss[ss.length - 1][1]) + "." : "")
+      : "1 session: " + hm(debut) + "–" + hm(debut + (+settingsOf(teamData, me).duree || 60)) + ".";
+  }
+  $("b-debut").addEventListener("input", preview); $("b-fin").addEventListener("input", preview);
+  $("b-save").addEventListener("click", () => {
+    const date = $("b-date").value, debut = fromTime($("b-debut").value), fin = fromTime($("b-fin").value), rep = $("b-repeat").value;
+    const err = (t) => { $("block-error").textContent = t; $("block-error").hidden = false; };
+    if (!date || debut == null || fin == null) return err("Enter the day, start and end.");
+    if (fin <= debut) return err("The end must be after the start.");
+    if (date > CONFIG.fin) return err("The calendar ends on " + longDay(CONFIG.fin) + ".");
+    const upd = {};
+    // Editing one session keeps exactly the times typed; a new range is split into sessions.
+    const parts = editing.id ? [[debut, fin]] : sessionsFor(debut, fin);
+    const days = [date]; if (rep) for (let d = addDays(date, 7); d <= rep && d <= CONFIG.fin; d = addDays(d, 7)) days.push(d);
+    if (editing.id) upd[editing.id] = null;
+    for (const d of days) for (const [a, z] of parts) upd[uid()] = { date: d, debut: a, fin: z, s: true };
+    store.update("public/" + me + "/plages", upd);
+    if (editing.id && editing.booked) {
+      const ok = editing.date + "_" + editing.debut, nk = date + "_" + debut, note = notes[ok];
+      if (ok !== nk) {
+        store.set("public/" + me + "/reserves/" + ok, null); store.set("public/" + me + "/reserves/" + nk, true);
+        if (note) { store.set("prive/" + me + "/notes/" + ok, null); store.set("prive/" + me + "/notes/" + nk, note); }
+      }
+    }
+    const repTxt = rep ? " (every week until " + shortDay(rep) + ")" : "";
+    const times = parts.map(([a, z]) => hm(a) + "–" + hm(z)).join(", ");
+    if (editing.id) logChange(me, "Changed session: " + when(editing.date, +editing.debut, +editing.fin) + " → " + shortDay(date) + ", " + times + (editing.booked ? " (booked)" : "") + repTxt);
+    else logChange(me, "Added " + (parts.length > 1 ? parts.length + " sessions: " : "session: ") + shortDay(date) + ", " + times + repTxt);
+    $("dlg-block").close();
+    if (mondayOf(date) !== week) { week = mondayOf(date); renderTeam(); }
+  });
+  $("b-delete").addEventListener("click", () => {
+    if (editing && editing.id) {
+      store.set("public/" + me + "/plages/" + editing.id, null);
+      logChange(me, "Removed session: " + when(editing.date, +editing.debut, +editing.fin));
+    }
+    $("dlg-block").close();
+  });
+
+  /* ----- Slot dialog ----- */
+  let slotOpen = null;
+  const notesOf = (pid) => (coordMode ? (coordNotes[pid] || {}) : notes);
+  function openSlot(s) {
+    slotOpen = s;
+    const pid = s.pid, k = s.rk || s.key, nt = notesOf(pid);
+    $("slot-title").textContent = (s.booked ? "Booked slot" : "Free slot") + " · " + byId[pid].code;
+    $("slot-sub").textContent = cap(longDay(s.date)) + ", " + hm(s.start) + "–" + hm(s.end);
+    $("slot-note").value = nt[k] || "";
+    $("slot-toggle").textContent = s.booked ? "Free this slot" : "Book";
+    $("slot-savenote").hidden = !s.booked;
+    $("slot-edit").hidden = coordMode;
+    showOthers();
+    $("dlg-slot").showModal();
+    if (!s.booked) $("slot-note").focus();
+  }
+  // Coordination: list other sessions already booked for this name
+  function showOthers() {
+    const o = $("slot-others"), name = $("slot-note").value.trim().toLowerCase();
+    if (!coordMode || !name) { o.hidden = true; return; }
+    const list = allSlots.filter((x) => x.booked && x.key !== slotOpen.key && ((coordNotes[x.pid] || {})[x.rk] || "").trim().toLowerCase() === name);
+    o.hidden = false;
+    o.textContent = list.length ? "Already booked for this name: " + list.map((x) => x.p.code + " on " + longDay(x.date) + " at " + hm(x.start)).join("; ") + "."
+      : "No other session booked for this name.";
+    const same = list.filter((x) => x.date === slotOpen.date);
+    if (same.length >= 2) o.textContent += " Warning: this would be a 3rd session on the same day.";
+  }
+  $("slot-note").addEventListener("input", showOthers);
+  $("slot-edit").addEventListener("click", () => {
+    const s = slotOpen; $("dlg-slot").close();
+    openBlock({ id: s.block.id, date: s.date, debut: s.start, fin: s.end, booked: s.booked });
+  });
+  $("slot-toggle").addEventListener("click", () => {
+    const s = slotOpen, note = $("slot-note").value.trim(), pid = s.pid, k = s.rk || s.key;
+    const old = notesOf(pid)[k];
+    if (s.booked) { store.set("public/" + pid + "/reserves/" + k, null); store.set("prive/" + pid + "/notes/" + k, null); logChange(pid, "Freed session: " + when(s.date, s.start, s.end) + (old ? " (was " + old + ")" : "")); }
+    else { store.set("public/" + pid + "/reserves/" + k, true); store.set("prive/" + pid + "/notes/" + k, note || null); logChange(pid, "Booked session: " + when(s.date, s.start, s.end) + (note ? " for " + note : "")); }
+    $("dlg-slot").close();
+  });
+  $("slot-savenote").addEventListener("click", () => {
+    const s = slotOpen, v = $("slot-note").value.trim();
+    store.set("prive/" + s.pid + "/notes/" + (s.rk || s.key), v || null);
+    logChange(s.pid, "Changed name on session " + when(s.date, s.start, s.end) + (v ? ": " + v : ""));
+    $("dlg-slot").close();
+  });
+
+  /* ----- Booking tools: participant card, recruitment counter, export ----- */
+  function allBookings() {
+    const out = [];
+    for (const p of P) {
+      const st = settingsOf(pubData, p.id), res = (pubData[p.id] && pubData[p.id].reserves) || {}, nt = coordNotes[p.id] || {};
+      const slots = new Map(slotsOf(pubData, p.id).slots.map((x) => [x.key, x]));
+      for (const k of Object.keys(res)) {
+        const [date, t] = k.split("_"), sl = slots.get(k);
+        out.push({ pid: p.id, p, date, start: +t, end: sl ? sl.end : +t + (+st.duree || 60), who: (nt[k] || "").trim() });
+      }
+    }
+    return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start));
+  }
+  const norm2 = (x) => x.trim().toLowerCase();
+  function byParticipant() {
+    const m = new Map();
+    for (const b of allBookings()) { if (!b.who) continue; const k = norm2(b.who); if (!m.has(k)) m.set(k, { who: b.who, list: [] }); m.get(k).list.push(b); }
+    return m;
+  }
+  function checks(list) {
+    const w = [], byDay = {};
+    for (const p of P) { const n = list.filter((b) => b.pid === p.id).length; if (n > 1) w.push(n + " " + p.code + " sessions booked (only one needed)."); }
+    for (const b of list) (byDay[b.date] ||= []).push(b);
+    for (const d in byDay) {
+      const a = byDay[d].sort((x, y) => x.start - y.start);
+      if (a.length > 2) w.push(a.length + " sessions on " + shortDay(d) + " (max 2 per day).");
+      for (let i = 1; i < a.length; i++) {
+        const gap = a[i].start - a[i - 1].end;
+        if (gap < 0) w.push(a[i - 1].p.code + " and " + a[i].p.code + " overlap on " + shortDay(d) + ".");
+        else if (gap < 60) w.push("Only " + gap + " min between " + a[i - 1].p.code + " and " + a[i].p.code + " on " + shortDay(d) + " (lunch break needed).");
+      }
+    }
+    return w;
+  }
+  function renderTools() {
+    if (!coordMode) return;
+    const m = byParticipant(); let full = 0, part = 0;
+    for (const v of m.values()) { const n = new Set(v.list.map((b) => b.pid)).size; if (n >= P.length) full++; else part++; }
+    const nb = allBookings().length;
+    const ctl = Object.keys(pubData.controles || {}), toCall = ctl.filter((c) => !m.has(norm2(c))).length;
+    const miss = matchAll().meds.filter((x) => !x.ctl).length;
+    $("stats").innerHTML = "";
+    for (const [n, l] of [[full, "complete (3/3)"], [part, "in progress"], [toCall, "to call (no session yet)"], [miss, "still to recruit"]]) {
+      const d = document.createElement("div"); d.className = "stat"; d.innerHTML = "<b></b><span></span>"; d.firstChild.textContent = n; d.lastChild.textContent = l; $("stats").appendChild(d);
+    }
+    renderCard(); renderMatching();
+  }
+  function renderCard() {
+    const q = norm2($("find").value), c = $("pcard");
+    if (!q) { c.hidden = true; return; }
+    c.hidden = false; c.innerHTML = "";
+    const v = byParticipant().get(q), list = v ? v.list : [];
+    const h = document.createElement("h4"); h.textContent = (v ? v.who : $("find").value.trim()) + " · " + new Set(list.map((b) => b.pid)).size + "/" + P.length + " sessions booked"; c.appendChild(h);
+    const ul = document.createElement("ul");
+    for (const p of P) {
+      const mine = list.filter((b) => b.pid === p.id);
+      if (!mine.length) { const li = document.createElement("li"); li.className = "missing"; li.style.setProperty("--c", p.couleur); li.textContent = p.code + ": not booked yet"; ul.appendChild(li); }
+      for (const b of mine) { const li = document.createElement("li"); li.style.setProperty("--c", p.couleur); li.textContent = p.code + ": " + when(b.date, b.start, b.end); ul.appendChild(li); }
+    }
+    c.appendChild(ul);
+    const w = checks(list);
+    for (const t of w) { const pw = document.createElement("p"); pw.className = "warn"; pw.textContent = "⚠ " + t; c.appendChild(pw); }
+    if (!w.length && new Set(list.map((b) => b.pid)).size === P.length) { const ok = document.createElement("p"); ok.className = "ok"; ok.textContent = "✓ All 3 sessions booked, no conflict."; c.appendChild(ok); }
+  }
+  $("find").addEventListener("input", renderCard);
+
+  /* ----- Matching controls with meditators (same sex, age within tolerance) ----- */
+  const tolerance = () => { const t = pubData.appariement && pubData.appariement.tolerance; return t == null ? CONFIG.toleranceAge : +t; };
+  function matchAll() {
+    const tol = tolerance();
+    const ctl = Object.entries(pubData.controles || {}).map(([code, c]) => ({ code, sexe: c.sexe, age: +c.age }));
+    const meds = CONFIG.meditants.map((m, i) => ({ i, sexe: m.sexe, age: +m.age, ctl: null }));
+    const used = new Set();
+    // Maximum matching: meditators by upper bound, each takes the youngest compatible free control.
+    for (const m of meds.slice().sort((a, b) => a.age - b.age)) {
+      const c = ctl.filter((c) => !used.has(c.code) && c.sexe === m.sexe && Math.abs(c.age - m.age) <= tol).sort((a, b) => a.age - b.age)[0];
+      if (c) { used.add(c.code); m.ctl = c.code; c.med = m; }
+    }
+    // Then move each control to a closer free meditator when possible (same count, closer ages).
+    for (let changed = true, k = 0; changed && k < 50; k++) {
+      changed = false;
+      for (const c of ctl) {
+        if (!c.med) continue;
+        const better = meds.filter((m) => !m.ctl && m.sexe === c.sexe && Math.abs(m.age - c.age) < Math.abs(c.med.age - c.age))
+          .sort((x, y) => Math.abs(x.age - c.age) - Math.abs(y.age - c.age))[0];
+        if (better) { c.med.ctl = null; better.ctl = c.code; c.med = better; changed = true; }
+      }
+    }
+    return { meds, ctl, tol };
+  }
+  function renderMatching() {
+    if (!coordMode) return;
+    const { meds, ctl, tol } = matchAll();
+    if (document.activeElement !== $("tol")) $("tol").value = tol;
+    const miss = meds.filter((m) => !m.ctl);
+    const nF = miss.filter((m) => m.sexe === "F").length, nM = miss.length - nF;
+    $("msum").textContent = "· still missing " + nM + " men and " + nF + " women";
+    const box = $("missing"); box.innerHTML = "";
+    if (!miss.length) box.innerHTML = '<p class="ok">✓ Every meditator has a matched control.</p>';
+    for (const [sx, label] of [["M", "Men"], ["F", "Women"]]) {
+      const l = miss.filter((m) => m.sexe === sx).sort((a, b) => a.age - b.age);
+      if (!l.length) continue;
+      const g = document.createElement("div"); g.className = "mgroup";
+      const b = document.createElement("b"); b.textContent = label + " (" + l.length + ")"; g.appendChild(b);
+      for (const m of l) { const c = document.createElement("span"); c.className = "mchip"; c.textContent = (m.age - tol) + "–" + (m.age + tol) + " y"; c.title = "Meditator aged " + m.age; g.appendChild(c); }
+      box.appendChild(g);
+    }
+    const pm = byParticipant(), body = $("ctl-body"); body.innerHTML = "";
+    for (const c of ctl.sort((a, b) => a.code.localeCompare(b.code, "en", { numeric: true }))) {
+      const tr = document.createElement("tr");
+      const v = pm.get(norm2(c.code)), n = v ? new Set(v.list.map((b) => b.pid)).size : 0;
+      const cells = [c.code, c.sexe, c.age, c.med ? (c.med.sexe === "F" ? "woman" : "man") + " aged " + c.med.age : "no match (outside ± " + tol + " y or already covered)", n + "/" + P.length];
+      cells.forEach((t, i) => { const td = document.createElement("td"); td.textContent = t; if (i === 3 && !c.med) td.className = "nomatch"; tr.appendChild(td); });
+      const td = document.createElement("td"); const x = document.createElement("button"); x.type = "button"; x.title = "Remove"; x.textContent = "✕";
+      x.addEventListener("click", () => { store.set("public/controles/" + c.code, null); logChange(null, "Removed control " + c.code); });
+      td.appendChild(x); tr.appendChild(td); body.appendChild(tr);
+    }
+    if (!ctl.length) body.innerHTML = '<tr><td colspan="6" style="color:var(--ink-400)">No control added yet.</td></tr>';
+  }
+  $("ctl-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const code = $("ctl-code").value.trim().replace(/[.#$\[\]\/]/g, ""), sexe = $("ctl-sex").value, age = +$("ctl-age").value;
+    if (!code || !sexe || !age) return;
+    store.set("public/controles/" + code, { sexe, age });
+    logChange(null, "Added control " + code + " (" + sexe + ", " + age + ")");
+    $("ctl-code").value = ""; $("ctl-age").value = ""; $("ctl-sex").value = ""; $("ctl-code").focus();
+  });
+  $("tol").addEventListener("change", () => { const t = Math.max(0, +$("tol").value || 0); store.set("public/appariement/tolerance", t); logChange(null, "Age tolerance set to ± " + t + " years"); });
+  $("export").addEventListener("click", () => {
+    const m = byParticipant(), sep = ";";
+    const q = (x) => '"' + String(x).replace(/"/g, '""') + '"';
+    const fr = (d) => d.split("-").reverse().join("/");
+    const rows = [["Participant", "PPS date", "PPS time", "CFS date", "CFS time", "FBI date", "FBI time", "Sessions booked", "Warnings"]];
+    for (const v of [...m.values()].sort((a, b) => a.who.localeCompare(b.who, "en", { numeric: true }))) {
+      const r = [v.who];
+      for (const p of P) { const b = v.list.find((x) => x.pid === p.id); r.push(b ? fr(b.date) : "", b ? hm(b.start) + "-" + hm(b.end) : ""); }
+      r.push(new Set(v.list.map((b) => b.pid)).size + "/" + P.length, checks(v.list).join(" "));
+      rows.push(r);
+    }
+    rows.push([]); rows.push(["All booked sessions"]); rows.push(["Date", "Start", "End", "Paradigm", "Participant"]);
+    for (const b of allBookings()) rows.push([fr(b.date), hm(b.start), hm(b.end), b.p.code, b.who]);
+    const csv = "\ufeff" + rows.map((r) => r.map(q).join(sep)).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = "bookings-" + ymd(new Date()) + ".csv"; document.body.appendChild(a); a.click(); a.remove();
+    logChange(null, "Exported the bookings");
+  });
+
+  /* ----- Coordination: all 3 paradigms, booking by first name ----- */
+  let coordWatching = false;
+  function startCoord() {
+    coordMode = true;
+    if (location.hash !== "#coordination") { location.hash = "#coordination"; return; }
+    if (!coordWatching) {
+      coordWatching = true;
+      for (const p of P) store.watch("prive/" + p.id + "/notes", (d) => { coordNotes[p.id] = d; if (pubStarted) { renderList(); renderTools(); } });
+    }
+    showPublic(true);
+  }
+  function stopCoord() { coordMode = false; location.hash = "#equipe"; }
+  $("coord-logout").addEventListener("click", () => store.logout().then(() => { coordMode = false; location.hash = "#equipe"; }));
+
+  /* ----- Copier la semaine ----- */
+  $("copy-week").addEventListener("click", () => { $("copy-until").value = CONFIG.fin; $("copy-until").min = addDays(week, 7); $("copy-until").max = CONFIG.fin; $("dlg-copy").showModal(); });
+  $("copy-go").addEventListener("click", () => {
+    const until = $("copy-until").value; if (!until) return;
+    const { blocks } = slotsOf(teamData, me);
+    const src = blocks.filter((b) => b.date >= week && b.date <= addDays(week, 6));
+    const sig = new Set(blocks.map((b) => b.date + "_" + b.debut + "_" + b.fin));
+    const upd = {};
+    for (let w = 1; addDays(week, 7 * w) <= until; w++)
+      for (const b of src) {
+        const d = addDays(b.date, 7 * w);
+        if (d > until || d > CONFIG.fin || sig.has(d + "_" + b.debut + "_" + b.fin)) continue;
+        upd[uid()] = { date: d, debut: +b.debut, fin: +b.fin, s: true };
+      }
+    const n = Object.keys(upd).length;
+    if (n) { store.update("public/" + me + "/plages", upd); logChange(me, "Copied the week of " + shortDay(week) + " to the following weeks until " + shortDay(until) + " (" + n + " sessions added)"); }
+    $("dlg-copy").close();
+  });
+
+  $("prev").addEventListener("click", () => { if (week > firstWeek) { week = addDays(week, -7); renderTeam(); } });
+  $("next").addEventListener("click", () => { if (week < lastWeek) { week = addDays(week, 7); renderTeam(); } });
+
+  /* -------------------------------- Routage -------------------------------- */
+  function showPublic(coord) {
+    $("view-public").hidden = false; $("view-team").hidden = true;
+    $("coord-bar").hidden = !coord; $("coord-tools").hidden = !coord; $("matching").hidden = !coord;
+    $("pub-kicker").textContent = coord ? "Control study · CRNL" : "Neuroscience study on consciousness · CRNL";
+    $("pub-h1").textContent = coord ? "Booking" : "Available time slots";
+    $("p-detail").hidden = coord;
+    document.title = coord ? "Booking · slots" : "Available time slots";
+    startPublic(); refreshPublic();
+  }
+  function route() {
+    const h = location.hash;
+    window.scrollTo(0, 0);
+    if (h === "#coordination") {
+      if (coordMode) return startCoord();
+      pickPid = COORD; location.hash = "#equipe"; return; // not logged in: show login
+    }
+    if (h === "#history") {
+      $("view-public").hidden = true; $("view-team").hidden = false;
+      startTeam(); openHistory(); return;
+    }
+    if (h === "#equipe") {
+      $("view-public").hidden = true; $("view-team").hidden = false; $("history").hidden = true;
+      $("login").hidden = !!me; $("team").hidden = !me;
+      document.title = "Team area · slots";
+      startTeam();
+      if (coordMode) startCoord();
+      return;
+    }
+    // No participant-facing page any more: everything starts at the login screen.
+    location.replace("#equipe");
+  }
+  window.addEventListener("hashchange", route);
+  route();
+})();
+</script>
+</body>
+</html>
