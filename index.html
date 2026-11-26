@@ -488,7 +488,7 @@ const CONFIG = {
         </div>
         <p class="small" style="margin:0">Participants are added here automatically when you book them. Fill in sex and age. Tick “done” after each session. Click a name to edit notes, rename, or record a test already done before this app.</p>
         <div class="tablewrap"><table class="ptab">
-          <thead><tr><th>Participant</th><th>Sex</th><th>Age</th><th>Paired meditator</th><th class="pc" data-pid="pps">PPS</th><th class="pc" data-pid="cfs">CFS</th><th class="pc" data-pid="fbi">FBI</th><th>Notes</th></tr></thead>
+          <thead><tr><th>Participant</th><th>Sex</th><th>Age</th><th>Paired meditator</th><th class="pc" data-pid="pps">PPS</th><th class="pc" data-pid="cfs">CFS</th><th class="pc" data-pid="fbi">FBI</th></tr></thead>
           <tbody id="ptab-body"></tbody>
         </table></div>
       </div>
@@ -929,7 +929,7 @@ const CONFIG = {
     const nFree = allSlots.filter((s) => !s.booked).length;
     if (DEMO) { st.className = "status warn"; st.textContent = "Demo mode: these slots are examples."; }
     else { st.className = "status"; st.textContent = nFree + " free slots · updated live"; }
-    if (coordMode) renderBlockedList($("p-blocked"), null);
+    $("p-blocked").hidden = true; // Scheduling: blocked days only show as red hatching in the calendar
     renderList(); renderTools(); renderTeamRecap();
   }
 
@@ -1850,8 +1850,7 @@ const CONFIG = {
       tdm.textContent = !c ? "fill in sex and age" : c.med ? (c.med.sexe === "F" ? "woman" : "man") + ", " + c.med.age + " y (" + (c.age - c.med.age > 0 ? "+" : "") + (c.age - c.med.age) + ")" : "extra (more " + (c.sexe === "F" ? "women" : "men") + " than meditators)";
       tdm.style.color = c && c.med ? "" : (c ? "#b45309" : "var(--ink-400)");
       tr.appendChild(tdm);
-      for (const p of P) tr.appendChild(stCell(v, p, true));
-      tr.appendChild(infoCell(v));
+      for (const p of P) tr.appendChild(stCell(v, p, true)); // no notes here: click the name to read them
       body.appendChild(tr);
     }
   }
@@ -1864,7 +1863,7 @@ const CONFIG = {
     const d = document.createElement("span"); d.className = "d"; d.textContent = (x.done ? "✓ " : "") + shortDay(x.b.date); td.appendChild(d);
     const sm = document.createElement("small"), hr = document.createElement("b"); hr.className = "hr"; hr.textContent = hm(x.b.start) + "–" + hm(x.b.end);
     sm.append(hr, x.done ? " · done" : " · planned"); td.appendChild(sm);
-    if (x.b.snote) { const n = document.createElement("span"); n.className = "sn"; n.textContent = "📝 " + x.b.snote; td.appendChild(n); }
+    if (x.b.snote && !editable) { const n = document.createElement("span"); n.className = "sn"; n.textContent = "📝 " + x.b.snote; td.appendChild(n); }
     if (editable) {
       const lb = document.createElement("label"), cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = x.done;
       cb.addEventListener("change", () => setDone(x.b, cb.checked));
