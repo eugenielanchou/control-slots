@@ -469,6 +469,8 @@ const CONFIG = {
       <div class="sans" style="font-size:15px;color:var(--ink-600)">Click a free slot to book a participant. Click a booked slot to mark it done, add notes, change the participant or cancel the booking.</div>
       <div class="actions">
         <button class="btn line small" id="export" type="button">⬇ Export to Excel</button>
+        <button class="btn line small" id="merge" type="button" title="Choose your tracking spreadsheet from the sDrive: the app fills in the dates and adds new participants, without touching your own columns">⟳ Update my Excel file…</button>
+        <input type="file" id="merge-file" accept=".xlsx" hidden>
         <button class="btn line small" id="coord-logout" type="button">← All calendars</button>
       </div>
     </div>
@@ -1814,7 +1816,7 @@ const CONFIG = {
     const recruited = [...pm.values()].filter((v) => v.list.length || (v.rec.before && P.some((p) => v.rec.before[p.id]))).length;
     const M = matchAll(), miss = Math.max(0, CONFIG.meditants.length - recruited);
     $("stats").innerHTML = "";
-    for (const [n, l, warn] of [[pm.size, "participants"], [planned, "sessions planned"], [doneN, "sessions done"], [full, "completed all 3"], [miss, "still to recruit (" + CONFIG.meditants.length + " − " + recruited + " with sessions)"], [missingInfo, "sex / age to fill in", true]]) {
+    for (const [n, l, warn] of [[pm.size, "participants"], [planned, "sessions planned"], [doneN, "sessions done"], [full, "completed all 3"], [miss, "still to recruit"], [missingInfo, "sex / age to fill in", true]]) {
       if (warn && !n) continue;
       const d = document.createElement("div"); d.className = "stat" + (warn ? " alert-stat" : ""); d.innerHTML = "<b></b><span></span>"; d.firstChild.textContent = n; d.lastChild.textContent = l; $("stats").appendChild(d);
     }
@@ -2001,7 +2003,108 @@ const CONFIG = {
     }).catch((e) => { console.error(e); alertBox("The Excel file could not be created. Check your internet connection and try again."); })
       .finally(() => { btn.disabled = false; btn.textContent = label; });
   });
-  function alertBox(t) { $("cf-title").textContent = "Export"; $("cf-text").textContent = t; $("cf-ok").textContent = "OK"; $("cf-ok").onclick = () => $("dlg-confirm").close(); $("dlg-confirm").showModal(); }
+  function alertBox(t, title) { $("cf-title").textContent = title || "Export"; $("cf-text").textContent = t; $("cf-text").style.whiteSpace = "pre-line"; $("cf-ok").textContent = "OK"; $("cf-ok").onclick = () => $("dlg-confirm").close(); $("dlg-confirm").showModal(); }
+  /* ----- Update my Excel file: merge the app's data into the tracking spreadsheet without touching the user's own columns ----- */
+  // Only these columns are written: Sex and Age (only when the cell is empty), PPS/CFS/FBI date and time, PPS/CFS/FBI status and App notes
+  // (added at the end of the sheet if missing). Everything else (code, surname, email, phone, notes, ...) is left as it is.
+  $("merge").addEventListener("click", () => { $("merge-file").value = ""; $("merge-file").click(); });
+  $("merge-file").addEventListener("change", () => {
+    const f = $("merge-file").files[0]; if (!f) return;
+    const btn = $("merge"), label = btn.textContent; btn.disabled = true; btn.textContent = "Updating…";
+    Promise.all([loadExcel(), f.arrayBuffer()]).then(([, data]) => mergeWorkbook(data)).then(({ buf, report }) => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+      a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+      logChange(null, "Updated the tracking spreadsheet " + f.name + " (" + report.short + ")", "cal");
+      alertBox("✓ " + f.name + " updated and downloaded.\n\n" + report.text + "\n\nPut this file back on the sDrive in place of the old one.", "Update my Excel file");
+    }).catch((e) => { console.error(e); alertBox(e && e.userMsg ? e.userMsg : "The file could not be updated. Check that it is an .xlsx file and try again.", "Update my Excel file"); })
+      .finally(() => { btn.disabled = false; btn.textContent = label; });
+  });
+  async function mergeWorkbook(data) {
+    const wb = new ExcelJS.Workbook(); await wb.xlsx.load(data);
+    const norm = (t) => String(t == null ? "" : (t.richText ? t.richText.map((r) => r.text).join("") : t.text || t.result || t)).trim().toLowerCase();
+    const cellText = (c) => { const v = c.value; return v == null ? "" : String(v.richText ? v.richText.map((r) => r.text).join("") : v.text != null ? v.text : v.result != null ? v.result : v).trim(); };
+    const fail = (m) => { const e = new Error(m); e.userMsg = m; throw e; };
+    const headers = (ws) => { const h = new Map(); ws.getRow(1).eachCell((c, i) => { const k = norm(c.value); if (k && !h.has(k)) h.set(k, i); }); return h; };
+    const addCol = (ws, h, name) => { const k = name.toLowerCase(); if (h.has(k)) return h.get(k); const i = ws.actualColumnCount + 1; const c = ws.getCell(1, i); c.value = name; c.font = { bold: true }; ws.getColumn(i).width = name === "App notes" ? 40 : 13; h.set(k, i); return i; };
+    const xd = (d) => { const [y, m, dd] = d.split("-").map(Number); return new Date(Date.UTC(y, m - 1, dd)); };
+    const sameVal = (c, v) => { const o = c.value; if (o instanceof Date && v instanceof Date) return o.getTime() === v.getTime(); return (o == null ? "" : String(o)) === (v == null ? "" : String(v)); };
+    let changed = 0;
+    const put = (c, v, fmt) => { if (!sameVal(c, v)) { c.value = v === "" ? null : v; changed++; } if (fmt && v instanceof Date) c.numFmt = fmt; };
+
+    // --- Participants sheet
+    const ws = wb.worksheets.find((s) => s.name.trim().toLowerCase() === "participants") || wb.worksheets.find((s) => headers(s).has("first name"));
+    if (!ws) fail("No \"Participants\" sheet with a \"First name\" column was found in this file. Choose your tracking spreadsheet (suivi-participants.xlsx).");
+    const h = headers(ws), cName = h.get("first name");
+    if (!cName) fail("The \"Participants\" sheet has no \"First name\" column in its first row.");
+    const cCode = h.get("code"), cSex = h.get("sex"), cAge = h.get("age");
+    const cols = {};
+    for (const p of P) cols[p.id] = { date: h.get(p.code.toLowerCase() + " date") || addCol(ws, h, p.code + " date"), time: h.get(p.code.toLowerCase() + " time") || addCol(ws, h, p.code + " time"), status: addCol(ws, h, p.code + " status") };
+    const cNotes = addCol(ws, h, "App notes");
+    const last = Math.max(ws.rowCount, 1), rowByName = new Map(), empty = [];
+    for (let r = 2; r <= last; r++) {
+      const n = cellText(ws.getCell(r, cName));
+      if (n) { if (!rowByName.has(pkey(n))) rowByName.set(pkey(n), r); } else empty.push(r);
+    }
+    const people_ = [...people().values()].sort((a, b) => { const fa = a.list[0], fb = b.list[0]; return (fa ? fa.date + pad4(fa.start) : "9") < (fb ? fb.date + pad4(fb.start) : "9") ? -1 : 1; });
+    const added = [], codeOf = new Map(); let next = last + 1;
+    for (const v of people_) {
+      let r = rowByName.get(v.key);
+      if (!r) {
+        r = empty.length ? empty.shift() : next++;
+        if (r >= next) next = r + 1;
+        ws.getCell(r, cName).value = v.name; changed++;
+        rowByName.set(v.key, r);
+        added.push(v.name + (cCode && cellText(ws.getCell(r, cCode)) ? " (" + cellText(ws.getCell(r, cCode)) + ")" : ""));
+      }
+      if (cCode) codeOf.set(v.key, cellText(ws.getCell(r, cCode)));
+      if (cSex && v.rec.sexe && !cellText(ws.getCell(r, cSex))) put(ws.getCell(r, cSex), v.rec.sexe);
+      if (cAge && +v.rec.age && !cellText(ws.getCell(r, cAge))) put(ws.getCell(r, cAge), +v.rec.age);
+      for (const p of P) {
+        const x = pstat(v, p.id), c = cols[p.id];
+        put(ws.getCell(r, c.date), x && x.b ? xd(x.b.date) : "", "dd/mm/yyyy");
+        put(ws.getCell(r, c.time), x && x.b ? hm(x.b.start) + "–" + hm(x.b.end) : "");
+        put(ws.getCell(r, c.status), !x ? "" : x.before ? "Done before" : x.done ? "Done" : "Planned");
+      }
+      put(ws.getCell(r, cNotes), v.rec.info || "");
+    }
+
+    // --- Planning sheet (optional): one row per session, matched on paradigm + date + start
+    let pAdded = 0, pGone = 0;
+    const pl = wb.worksheets.find((s) => s.name.trim().toLowerCase() === "planning");
+    if (pl) {
+      const ph = headers(pl), col = (n) => ph.get(n);
+      const cD = col("date"), cS = col("start"), cE = col("end"), cP = col("paradigm"), cPC = col("participant code"), cFN = col("first name"), cSt = col("status");
+      if (cD && cS && cP) {
+        const lastP = Math.max(pl.rowCount, 1), byKey = new Map(), emptyP = [];
+        const keyOf = (r) => { const dv = pl.getCell(r, cD).value; const d = dv instanceof Date ? ymd(new Date(dv.getUTCFullYear(), dv.getUTCMonth(), dv.getUTCDate())) : cellText(pl.getCell(r, cD)); return cellText(pl.getCell(r, cP)).toUpperCase() + "|" + d + "|" + timeTxt(pl.getCell(r, cS)); };
+        // Start typed as an Excel time (date 1899-12-30 or a fraction of a day) or as text "9:00" / "09:00"
+        function timeTxt(c) { const v = c.value; let m = null;
+          if (v instanceof Date) m = v.getUTCHours() * 60 + v.getUTCMinutes(); else if (typeof v === "number") m = Math.round(v * 1440) % 1440;
+          else { const t = cellText(c).match(/^(\d{1,2})[:h.](\d{2})/); if (t) m = +t[1] * 60 + +t[2]; }
+          return m == null ? cellText(c) : hm(m); }
+        for (let r = 2; r <= lastP; r++) { if (!cellText(pl.getCell(r, cD))) { emptyP.push(r); continue; } byKey.set(keyOf(r), r); }
+        const seen = new Set(); let nextP = lastP + 1;
+        for (const b of allBookings()) {
+          const k = b.p.code.toUpperCase() + "|" + b.date + "|" + hm(b.start); seen.add(k);
+          let r = byKey.get(k);
+          if (!r) { r = emptyP.length ? emptyP.shift() : nextP++; if (r >= nextP) nextP = r + 1; pAdded++; put(pl.getCell(r, cD), xd(b.date), "dd/mm/yyyy"); put(pl.getCell(r, cS), hm(b.start)); put(pl.getCell(r, cP), b.p.code); byKey.set(k, r); }
+          if (cE) put(pl.getCell(r, cE), hm(b.end));
+          if (cFN) put(pl.getCell(r, cFN), nameOf(b.who) || b.who || "");
+          if (cPC) { const code = codeOf.get(pkey(b.who)); if (code) put(pl.getCell(r, cPC), code); }
+          if (cSt) put(pl.getCell(r, cSt), b.done ? "Done" : "Planned");
+        }
+        if (cSt) for (const [k, r] of byKey) if (!seen.has(k)) { const st = cellText(pl.getCell(r, cSt)); if (st === "Planned" || st === "Done") { put(pl.getCell(r, cSt), "Not in the app any more (moved or cancelled)"); pGone++; } }
+      }
+    }
+    const buf = await wb.xlsx.writeBuffer();
+    const lines = [];
+    lines.push(added.length ? "New participants added: " + added.join(", ") + "." : "No new participant.");
+    lines.push(changed ? changed + " cell" + (changed > 1 ? "s" : "") + " updated (dates, times, status, sex, age, app notes)." : "Nothing else changed.");
+    if (pl) lines.push("Planning: " + pAdded + " new session" + (pAdded > 1 ? "s" : "") + (pGone ? ", " + pGone + " marked as no longer in the app" : "") + ".");
+    lines.push("Your own columns (code, surname, email, phone, notes…) were not touched.");
+    return { buf, report: { text: lines.join("\n"), short: added.length + " new participant" + (added.length > 1 ? "s" : "") + ", " + changed + " cells" } };
+  }
   function buildWorkbook() {
     const wb = new ExcelJS.Workbook(), M = matchAll();
     const list = [...people().values()].sort((a, b) => a.name.localeCompare(b.name, "fr", { sensitivity: "base" }));
