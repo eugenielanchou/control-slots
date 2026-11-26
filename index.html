@@ -287,7 +287,7 @@ const CONFIG = {
 
   .weeknav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0 10px; }
   .taskbar .tb-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  #st-save, #copy-week { min-height: 42px; font-size: 15px; padding: 10px 16px; }
+  #st-save, #copy-week, #clear-week { min-height: 42px; font-size: 15px; padding: 10px 16px; }
   .weeknav h2 { font-family: var(--font-sans); font-size: 18px; margin: 0 8px; flex: 1 1 auto; }
   .weeks { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; margin-bottom: 6px; scrollbar-width: thin; }
   .weeks button {
@@ -549,6 +549,7 @@ const CONFIG = {
         <div class="tb-actions">
           <button class="btn add" id="add" type="button">+ Add availability</button>
           <button class="btn line small" id="copy-week" type="button">Copy this week…</button>
+          <button class="btn danger small" id="clear-week" type="button">Clear this week…</button>
         </div>
       </form>
 
@@ -647,6 +648,18 @@ const CONFIG = {
       <span class="spacer"></span>
       <button class="btn line small" type="button" data-close>Cancel</button>
       <button class="btn main small" id="pp-save" type="button">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-clear">
+  <form method="dialog" onsubmit="return false">
+    <h3 id="cw-title">Clear this week</h3>
+    <p class="sub" id="cw-text"></p>
+    <label class="sans" id="cw-booked-l" style="display:flex;gap:8px;align-items:flex-start;font-size:15px;margin:0 0 6px"><input type="checkbox" id="cw-booked" style="margin-top:4px"> <span id="cw-booked-t"></span></label>
+    <div class="btns">
+      <button class="btn line small" type="button" data-close>Cancel</button>
+      <button class="btn danger small" id="cw-go" type="button">Delete</button>
     </div>
   </form>
 </dialog>
@@ -1313,7 +1326,7 @@ const CONFIG = {
   const recOf = (name) => partsData()[pkey(name)];
   const nameOf = (name) => { const r = recOf(name); return (r && r.name) || String(name || "").trim(); };
   const closeOn = (d) => d.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => d.close()));
-  ["dlg-slot", "dlg-part", "dlg-confirm"].forEach((id) => closeOn($(id)));
+  ["dlg-slot", "dlg-part", "dlg-confirm", "dlg-clear"].forEach((id) => closeOn($(id)));
 
   function allBookings() {
     const out = [];
@@ -1931,6 +1944,37 @@ const CONFIG = {
     const n = Object.keys(upd).length;
     if (n) { store.update("public/" + me + "/plages", upd); logChange(me, "Copied the week of " + shortDay(week) + " to the following weeks until " + shortDay(until) + " (" + n + " sessions added)"); }
     $("dlg-copy").close();
+  });
+
+  /* ----- Clear the week: delete its sessions (booked ones only if ticked) ----- */
+  let clearList = [];
+  const updClear = () => {
+    const nb = clearList.filter((s) => s.booked).length, n = clearList.length - (nb && !$("cw-booked").checked ? nb : 0);
+    $("cw-go").textContent = "Delete " + n + " session" + (n === 1 ? "" : "s"); $("cw-go").disabled = !n;
+  };
+  $("clear-week").addEventListener("click", () => {
+    clearList = slotsOf(teamData, me).slots.filter((s) => s.date >= week && s.date <= addDays(week, 6));
+    const nb = clearList.filter((s) => s.booked).length, nf = clearList.length - nb;
+    $("cw-title").textContent = "Clear the " + byId[me].code + " week of " + shortDay(week);
+    $("cw-text").textContent = clearList.length ? nf + " free session" + (nf === 1 ? "" : "s") + " will be deleted." + (nb ? " " + nb + " booked session" + (nb === 1 ? " is" : "s are") + " kept unless you tick the box below." : "") : "There is no session this week.";
+    $("cw-booked-l").hidden = !nb; $("cw-booked").checked = false;
+    $("cw-booked-t").textContent = "Also delete the " + nb + " booked session" + (nb === 1 ? "" : "s") + " and cancel the booking" + (nb === 1 ? "" : "s") + ": " + clearList.filter((s) => s.booked).map((s) => (notes[s.key] || "?") + " (" + shortDay(s.date) + ", " + hm(s.start) + ")").join(", ");
+    updClear(); $("dlg-clear").showModal();
+  });
+  $("cw-booked").addEventListener("change", updClear);
+  $("cw-go").addEventListener("click", () => {
+    const withBooked = $("cw-booked").checked, upd = {}, gone = clearList.filter((s) => !s.booked || withBooked);
+    const ids = new Set(gone.map((s) => s.block.id));
+    // also remove exact duplicates of the deleted sessions
+    for (const b of slotsOf(teamData, me).blocks) if (ids.has(b.id) || gone.some((s) => s.date === b.date && s.start === +b.debut && s.end === +b.fin)) upd[b.id] = null;
+    store.update("public/" + me + "/plages", upd);
+    const names = Object.fromEntries(gone.map((s) => [s.key, notes[s.key] || "?"]));
+    for (const s of gone) if (s.booked) {
+      store.set("public/" + me + "/reserves/" + s.key, null); store.set("prive/" + me + "/notes/" + s.key, null);
+      logChange(me, names[s.key] + "'s " + byId[me].code + " booking cancelled (week cleared: " + when(s.date, s.start, s.end) + ")", "part");
+    }
+    logChange(me, "Cleared the week of " + shortDay(week) + ": " + gone.length + " session" + (gone.length === 1 ? "" : "s") + " deleted");
+    $("dlg-clear").close();
   });
 
   $("prev").addEventListener("click", () => { if (week > firstWeek) { week = addDays(week, -7); renderTeam(); } });
