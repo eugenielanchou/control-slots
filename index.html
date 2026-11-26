@@ -287,7 +287,7 @@ const CONFIG = {
 
   .weeknav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0 10px; }
   .taskbar .tb-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  #st-save, #copy-week, #clear-week { min-height: 42px; font-size: 15px; padding: 10px 16px; }
+  #st-save, #copy-week, #clear-week, #block-days { min-height: 42px; font-size: 15px; padding: 10px 16px; }
   .weeknav h2 { font-family: var(--font-sans); font-size: 18px; margin: 0 8px; flex: 1 1 auto; }
   .weeks { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; margin-bottom: 6px; scrollbar-width: thin; }
   .weeks button {
@@ -313,6 +313,9 @@ const CONFIG = {
     border: 0; text-align: left; font-family: inherit;
   }
   .s small { display: block; font-weight: 500; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .s .sn { display: block; font-style: italic; font-weight: 500; font-size: 11px; opacity: .95; white-space: normal; overflow: hidden; line-height: 1.25; margin-top: 2px; }
+  table.ptab .st .sn { display: block; font-style: italic; font-size: 12px; color: var(--ink-600); white-space: normal; max-width: 200px; margin-top: 2px; }
+  .snote { font-style: italic; }
   .s.booked { background: var(--booked); color: var(--booked-ink); text-decoration: none; }
   .ghostsel { position: absolute; left: 3px; right: 3px; z-index: 5; border-radius: 7px; background: color-mix(in srgb, var(--c) 30%, transparent); border: 2px solid var(--c); pointer-events: none; font-size: 12px; font-weight: 700; padding: 3px 6px; }
   .grid.pub { grid-template-columns: 40px repeat(var(--n), minmax(58px, 1fr)); min-width: 0; }
@@ -355,7 +358,8 @@ const CONFIG = {
   header.masthead .kicker { color: var(--ink-400); }
   header.masthead h1 { font-size: 22px; }
   .s:not(.booked) { background: color-mix(in srgb, var(--c) 14%, var(--card)); color: var(--ink-900); border-left: 4px solid var(--c); }
-  .s.booked { background: repeating-linear-gradient(135deg, var(--booked) 0 8px, color-mix(in srgb, var(--booked) 70%, var(--card)) 8px 14px); border-left: 4px solid color-mix(in srgb, var(--c) 45%, var(--booked)); }
+  .s.booked { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 80%, #000) 0 8px, color-mix(in srgb, var(--c) 64%, #000) 8px 14px); color: #fff; border-left: 4px solid color-mix(in srgb, var(--c) 45%, #000); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .s.booked small { opacity: .95; }
   .s small { opacity: .8; }
   .chip[aria-pressed="true"] { background: var(--ink-900); color: var(--card); border-color: var(--ink-900); }
   .btn.main { background: var(--ink-900); color: var(--card); }
@@ -383,7 +387,8 @@ const CONFIG = {
   #dlg-copy label.until input { font-weight: 600; }
   .s .nm { display: block; font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .s .tm { display: block; font-weight: 600; }
-  .s.booked.done { background: repeating-linear-gradient(135deg, #d1fae5 0 8px, #e7fbf2 8px 14px); border-left-color: #10b981; color: #065f46; }
+  .s.booked.done { background: repeating-linear-gradient(135deg, var(--booked) 0 8px, color-mix(in srgb, var(--booked) 55%, var(--card)) 8px 14px); color: var(--booked-ink); border-left-color: color-mix(in srgb, var(--c) 40%, var(--booked)); box-shadow: none; }
+  .s .tick { color: #059669; font-size: 18px; font-weight: 900; line-height: 1; margin-left: 4px; vertical-align: -2px; }
   .tablewrap { overflow-x: auto; }
   table.ptab { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 860px; }
   table.ptab th { text-align: left; color: var(--ink-600); font-weight: 600; border-bottom: 1px solid var(--line); padding: 6px 8px; white-space: nowrap; }
@@ -399,7 +404,12 @@ const CONFIG = {
   table.ptab .st.done { color: #047857; font-weight: 700; }
   table.ptab .st.none { color: var(--ink-400); }
   table.ptab .st label { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--ink-600); cursor: pointer; }
-  table.ptab td.info { max-width: 220px; color: var(--ink-600); font-size: 13px; }
+  table.ptab td.info div { min-width: 140px; max-width: 240px; white-space: normal; overflow-wrap: anywhere; font-style: italic; color: var(--ink-600); font-size: 13px; line-height: 1.35; }
+  table.ptab .st .d { display: block; font-weight: 800; font-size: 15px; color: var(--ink-900); }
+  table.ptab .st.done .d { color: #047857; }
+  table.ptab th.mine, table.ptab td.mine { background: color-mix(in srgb, var(--c) 9%, var(--card)); }
+  #team-recap { margin-top: 18px; }
+  #team-recap h2 { margin: 0; }
   .stat.alert-stat { border-color: #f59e0b; background: var(--warn-bg); }
   .mdot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 2px solid var(--ink-400); background: transparent; vertical-align: -1px; }
   .mdot.on { background: #10b981; border-color: #10b981; }
@@ -417,11 +427,24 @@ const CONFIG = {
   table.bal td.good { color: #047857; font-weight: 700; } table.bal td.good::after { content: " ✓"; }
   table.bal td.bad { color: #b45309; font-weight: 700; }
   .alert.good { background: #d1fae5; color: #065f46; font-weight: 600; }
+  .col.blocked { background: repeating-linear-gradient(135deg, rgba(220, 38, 38, .12) 0 6px, transparent 6px 13px); cursor: not-allowed; }
+  .col .blk { position: absolute; top: 4px; left: 4px; right: 4px; z-index: 4; background: #fde8e8; color: #9b1c1c; border: 1px solid #f3b1b1; font-size: 11.5px; font-weight: 700; line-height: 1.3; border-radius: 6px; padding: 3px 6px; pointer-events: none; }
+  .grid .head { cursor: pointer; } .grid .head:hover { background: var(--cream-100); }
+  .grid .head.blocked { color: #b91c1c; }
+  .grid .head .bk { display: block; font-size: 11px; font-weight: 700; color: #b91c1c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .s.onblocked { outline: 2px solid #dc2626; outline-offset: -2px; }
+  .blocked-list { font-family: var(--font-sans); background: #fde8e8; color: #9b1c1c; border: 1.5px solid #f3b1b1; border-radius: 10px; padding: 10px 14px; margin: 0 0 12px; font-size: 14.5px; }
+  .blocked-list b { display: block; margin-bottom: 4px; }
+  .blocked-list ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+  .blocked-list li { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .blocked-list li span { flex: 1 1 220px; }
+  .blocked-list button { font: 600 13px var(--font-sans); background: var(--card); color: #9b1c1c; border: 1px solid #f3b1b1; border-radius: 7px; padding: 3px 10px; cursor: pointer; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .blocked-list, :root:not([data-theme="light"]) .col .blk { background: #3b1414; color: #fca5a5; border-color: #7f1d1d; } }
+  :root[data-theme="dark"] .blocked-list, :root[data-theme="dark"] .col .blk { background: #3b1414; color: #fca5a5; border-color: #7f1d1d; }
   .cand { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 15px; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .alert.bad { background: #3b1414; color: #fca5a5; border-color: #7f1d1d; }
-    :root:not([data-theme="light"]) .s.booked.done { background: repeating-linear-gradient(135deg, #12372b 0 8px, #0f2d24 8px 14px); color: #a7f3d0; } }
+ }
   :root[data-theme="dark"] .alert.bad { background: #3b1414; color: #fca5a5; border-color: #7f1d1d; }
-  :root[data-theme="dark"] .s.booked.done { background: repeating-linear-gradient(135deg, #12372b 0 8px, #0f2d24 8px 14px); color: #a7f3d0; }
 </style>
 </head>
 <body>
@@ -438,6 +461,7 @@ const CONFIG = {
     <div class="teambar" id="coord-bar" hidden>
       <div class="sans" style="font-size:15px;color:var(--ink-600)">Click a free slot to book a participant. Click a booked slot to mark it done, add notes, change the participant or cancel the booking.</div>
       <div class="actions">
+        <button class="btn line small" id="p-block-days" type="button">🚫 Block days…</button>
         <button class="btn line small" id="export" type="button">⬇ Export to Excel</button>
         <button class="btn line small" id="coord-logout" type="button">← All calendars</button>
       </div>
@@ -462,6 +486,18 @@ const CONFIG = {
           <tbody id="ptab-body"></tbody>
         </table></div>
       </div>
+      <div class="mgrid">
+        <div class="card tools">
+          <h2 style="margin:0" id="meds-title">Meditators</h2>
+          <p class="small" style="margin:0"><span class="mdot on"></span> paired with a control &nbsp; <span class="mdot"></span> no control yet</p>
+          <div id="meds"></div>
+        </div>
+        <div class="card tools">
+          <h2 style="margin:0">Ages to target</h2>
+          <p class="small" style="margin:0">Exact ages of the meditators who have no control yet. Recruiting these ages brings the two distributions closest.</p>
+          <div id="missing"></div>
+        </div>
+      </div>
       <div class="card tools" id="balance">
         <h2 style="margin:0">Group balance (sex and age)</h2>
         <div class="tablewrap"><table class="bal">
@@ -476,20 +512,9 @@ const CONFIG = {
         </div>
         <div class="alert" id="cand-out" hidden style="margin:0"></div>
       </div>
-      <div class="mgrid">
-        <div class="card tools">
-          <h2 style="margin:0" id="meds-title">Meditators</h2>
-          <p class="small" style="margin:0"><span class="mdot on"></span> paired with a control &nbsp; <span class="mdot"></span> no control yet</p>
-          <div id="meds"></div>
-        </div>
-        <div class="card tools">
-          <h2 style="margin:0">Ages to target</h2>
-          <p class="small" style="margin:0">Exact ages of the meditators who have no control yet. Recruiting these ages brings the two distributions closest.</p>
-          <div id="missing"></div>
-        </div>
-      </div>
     </section>
     <div id="cal">
+    <div id="p-blocked" class="blocked-list" hidden></div>
     <div class="legend" id="legend" hidden></div>
     <div id="status" class="status" role="status">Loading slots…</div>
     <div class="filters" id="filters" role="group" aria-label="Show sessions"></div>
@@ -550,6 +575,7 @@ const CONFIG = {
           <button class="btn add" id="add" type="button">+ Add availability</button>
           <button class="btn line small" id="copy-week" type="button">Copy this week…</button>
           <button class="btn danger small" id="clear-week" type="button">Clear this week…</button>
+          <button class="btn line small" id="block-days" type="button">🚫 Block days…</button>
         </div>
       </form>
 
@@ -559,13 +585,20 @@ const CONFIG = {
         <h2 id="week-title"></h2>
       </div>
       <div class="weeks" id="weeks" aria-label="Weeks until end of March"></div>
+      <div id="blocked-list" class="blocked-list" hidden></div>
       <div class="legend-team">
-        <span>Click on a day to add one session, drag to add several. Drag a session to move it; click it to change or delete it. Participants are booked in Scheduling.</span>
+        <span>Click on a day to add one session, drag to add several. Drag a session to move it; click it to change it, add a note (e.g. who helped) or delete it. Participants are booked in Scheduling.</span>
         <span><i id="lg-free"></i>Free</span>
-        <span><i style="background:var(--booked)"></i>Booked</span>
+        <span><i style="background:color-mix(in srgb, var(--c) 72%, #000)"></i>Booked</span>
+        <span><i style="background:repeating-linear-gradient(135deg, var(--booked) 0 4px, var(--card) 4px 7px)"></i><b style="color:#059669">✓</b> Done</span>
       </div>
       <div class="gridwrap"><div class="grid" id="grid"></div></div>
       <div id="orphans" class="card orphans" hidden></div>
+      <section class="card tools" id="team-recap">
+        <h2>All participants · bookings summary <span id="tr-count" style="color:var(--ink-400);font-weight:600"></span></h2>
+        <p class="small" id="tr-sub" style="margin:0"></p>
+        <div class="tablewrap"><table class="ptab"><thead><tr id="tr-head"></tr></thead><tbody id="tr-body"></tbody></table></div>
+      </section>
     </section>
   </main>
 </div>
@@ -582,6 +615,7 @@ const CONFIG = {
       <label class="field">End<input type="time" id="b-fin" step="900" required></label>
     </div>
     <label class="field">Repeat every week until (optional)<input type="date" id="b-repeat"></label>
+    <label class="field" id="b-note-box">Session note (optional)<textarea id="b-note" rows="2" maxlength="300" placeholder="e.g. run with the help of an intern, room 2, equipment issue…"></textarea></label>
     <p class="sans" id="block-preview" style="font-size:13px;color:var(--ink-600);margin:0 0 6px"></p>
     <p class="error" id="block-error" hidden></p>
     <div class="btns">
@@ -603,8 +637,8 @@ const CONFIG = {
         <input type="text" id="slot-note" maxlength="40" autocomplete="off" list="names">
       </label>
       <datalist id="names"></datalist>
-      <p class="sans" style="font-size:13px;color:var(--ink-600);margin:0">First name only, never a surname. Anyone who has the page link can see it.</p>
     </div>
+    <p class="alert info snote" id="slot-snote" hidden></p>
     <div id="slot-alerts"></div>
     <div id="slot-infobox">
       <label class="field" style="margin-top:12px"><span id="slot-info-label">Notes about this participant</span>
@@ -660,6 +694,26 @@ const CONFIG = {
     <div class="btns">
       <button class="btn line small" type="button" data-close>Cancel</button>
       <button class="btn danger small" id="cw-go" type="button">Delete</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-days">
+  <form method="dialog" onsubmit="return false">
+    <h3>Block days</h3>
+    <p class="sub">No session can be added or booked on a blocked day. The team sees the day and the reason in its calendar.</p>
+    <div class="row2">
+      <label class="field">From<input type="date" id="bd-from" required></label>
+      <label class="field">Until (optional)<input type="date" id="bd-to"></label>
+    </div>
+    <label class="field">For<select id="bd-pid" style="display:block;width:100%;margin-top:4px"></select></label>
+    <label class="field">Reason<input type="text" id="bd-reason" maxlength="80" list="bd-reasons" placeholder="e.g. Room unavailable, Idil on holiday" autocomplete="off"></label>
+    <datalist id="bd-reasons"><option value="Room unavailable"><option value="Holiday"><option value="Equipment unavailable"><option value="Public holiday"><option value="Lab closed"></datalist>
+    <div id="bd-alerts"></div>
+    <p class="error" id="bd-error" hidden></p>
+    <div class="btns">
+      <button class="btn line small" type="button" data-close>Cancel</button>
+      <button class="btn danger small" id="bd-go" type="button">🚫 Block</button>
     </div>
   </form>
 </dialog>
@@ -760,7 +814,7 @@ const CONFIG = {
     window.addEventListener("storage", (e) => { if (e.key === K) { try { tree = JSON.parse(e.newValue) || {}; } catch (x) {} emit(); } });
     let session = null; try { session = sessionStorage.getItem(K + "-s"); } catch (e) {}
     return {
-      watch(path, cb) { subs.push({ path, cb }); cb(get(path) || {}); },
+      watch(path, cb) { const sub = { path, cb }; subs.push(sub); cb(get(path) || {}); return () => { const i = subs.indexOf(sub); if (i >= 0) subs.splice(i, 1); }; },
       unwatch(path) { for (let i = subs.length - 1; i >= 0; i--) if (subs[i].path === path) subs.splice(i, 1); },
       set(path, val, quiet) {
         const ks = path.split("/"); let o = tree;
@@ -796,7 +850,8 @@ const CONFIG = {
     firebase.initializeApp(CONFIG.firebase);
     const db = firebase.database(), auth = firebase.auth();
         return {
-      watch(path, cb, onErr) { db.ref(path).on("value", (s) => cb(s.val() || {}), onErr || ((e) => console.error(e))); },
+      // Returns a function that removes only this listener (other views may watch the same path).
+      watch(path, cb, onErr) { const ref = db.ref(path), fn = (s) => cb(s.val() || {}); ref.on("value", fn, onErr || ((e) => console.error(e))); return () => ref.off("value", fn); },
       unwatch(path) { db.ref(path).off(); },
       set(path, val) { return db.ref(path).set(val == null ? null : val); },
       update(base, obj) { return db.ref(base).update(obj); },
@@ -854,7 +909,8 @@ const CONFIG = {
     const nFree = allSlots.filter((s) => !s.booked).length;
     if (DEMO) { st.className = "status warn"; st.textContent = "Demo mode: these slots are examples."; }
     else { st.className = "status"; st.textContent = nFree + " free slots · updated live"; }
-    renderList(); renderTools();
+    if (coordMode) renderBlockedList($("p-blocked"), null);
+    renderList(); renderTools(); renderTeamRecap();
   }
 
   const slotText = (s) => (s.booked && coordMode ? (((coordNotes[s.pid] || {})[s.rk] || "Booked") + " · ") : "") + s.p.nom + " (" + dureeTxt(s.dur) + "): " + longDay(s.date) + ", " + hm(s.start) + "–" + hm(s.end);
@@ -899,6 +955,9 @@ const CONFIG = {
       const dt = parse(d); h.innerHTML = "<span></span><small></small>";
       h.firstChild.textContent = cap(dt.toLocaleDateString("en-GB", { weekday: "short" }));
       h.lastChild.textContent = dt.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+      const bl = coordMode ? blocksOn(d, filter === "all" ? null : filter) : [];
+      if (bl.length) { h.classList.add("blocked"); const k = document.createElement("span"); k.className = "bk"; k.textContent = "🚫 " + [...new Set(bl.map(whoBlocked))].join(", "); h.appendChild(k); }
+      if (coordMode) { h.title = bl.length ? "Blocked: " + bl.map((b) => whoBlocked(b) + " · " + b.reason).join("; ") : "Click to block this day"; if (d >= today) h.addEventListener("click", () => openDays(d)); }
       g.appendChild(h);
     }
     const hours = document.createElement("div"); hours.className = "hours"; hours.style.height = H + "px";
@@ -907,6 +966,13 @@ const CONFIG = {
     for (const d of days) {
       const col = document.createElement("div"); col.className = "col" + ((!coordMode && d <= today) || d > CONFIG.fin ? " out" : ""); col.style.height = H + "px";
       for (let m = lo + 60; m < hi; m += 60) { const l = document.createElement("div"); l.className = "hl"; l.style.top = y(m) + "px"; col.appendChild(l); }
+      if (coordMode) {
+        const bl = blocksOn(d, filter === "all" ? null : filter);
+        if (bl.length) {
+          if (bl.some((b) => b.pid === "all") || filter !== "all") col.classList.add("blocked");
+          const k = document.createElement("div"); k.className = "blk"; k.style.top = "auto"; k.style.bottom = "4px"; k.textContent = "🚫 " + bl.map((b) => whoBlocked(b) + ": " + b.reason).join(" · "); col.appendChild(k);
+        }
+      }
       // Overlapping slots side by side
       const ds = wk.filter((s) => s.date === d).sort((a, b) => a.start - b.start || P.indexOf(a.p) - P.indexOf(b.p));
       const groups = []; let cur = null, curEnd = -1;
@@ -915,16 +981,17 @@ const CONFIG = {
         const lanes = [];
         for (const s of grp) { let i = lanes.findIndex((e) => e <= s.start); if (i < 0) { i = lanes.length; lanes.push(0); } lanes[i] = s.end; s._l = i; }
         for (const s of grp) {
-          const el = document.createElement("div"); el.className = "s" + (s.booked ? " booked" : "") + (s.done ? " done" : "");
+          const el = document.createElement("div"); el.className = "s" + (s.booked ? " booked" : "") + (s.done ? " done" : "") + (coordMode && blocksOn(s.date, s.pid).length ? " onblocked" : "");
           el.style.setProperty("--c", s.p.couleur); el.style.setProperty("--l", s._l); el.style.setProperty("--k", lanes.length);
           el.style.top = (y(s.start) + 1) + "px"; el.style.height = (y(s.end) - y(s.start) - 2) + "px";
           const who = s.booked ? ((coordNotes[s.pid] || {})[s.rk] || "").trim() : "";
-          if (s.booked) { const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = (s.done ? "✓ " : "") + (who || "Booked"); el.appendChild(nm); }
+          if (s.booked) { const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = who || "Booked"; if (s.done) { const t = document.createElement("span"); t.className = "tick"; t.textContent = "✓"; nm.appendChild(t); } el.appendChild(nm); }
           const tm = document.createElement("span"); tm.className = "tm"; tm.textContent = hm(s.start) + "–" + hm(s.end); el.appendChild(tm);
           const sm = document.createElement("small");
           sm.textContent = coordMode ? s.p.code + (s.booked ? (s.done ? " · done" : " · planned") : " · free") : s.p.nom;
           el.appendChild(sm);
-          el.title = slotText(s); el.setAttribute("aria-label", slotText(s)); el.tabIndex = 0;
+          if (coordMode && s.block && s.block.note) { const n = document.createElement("span"); n.className = "sn"; n.textContent = "📝 " + s.block.note; el.appendChild(n); }
+          el.title = slotText(s) + (coordMode && s.block && s.block.note ? "\nNote: " + s.block.note : ""); el.setAttribute("aria-label", slotText(s)); el.tabIndex = 0;
           el.addEventListener("click", () => { if (coordMode) openSlot(s); else $("p-detail").textContent = cap(slotText(s)); });
           col.appendChild(el);
         }
@@ -943,7 +1010,7 @@ const CONFIG = {
 
   function startTeam() {
     $("demo-banner").hidden = !DEMO;
-    watchHistory();
+    watchHistory(); watchBlocks();
     if (teamStarted) return; teamStarted = true;
     const pick = $("pick");
     for (const p of P) {
@@ -966,7 +1033,7 @@ const CONFIG = {
     store.onSession((pid) => setMe(pid === COORD || byId[pid] ? pid : null));
   }
 
-  let watching = null;
+  let watching = null, teamOffs = [];
   function setMe(pid) {
     if (pid === COORD) { me = null; startCoord(); return; }
     if (coordMode && !pid) { stopCoord(); }
@@ -976,16 +1043,20 @@ const CONFIG = {
     $("login").hidden = !!me; $("team").hidden = !me;
     if (!me) return;
     {
-      if (watching && store.unwatch) { store.unwatch("public/" + watching); store.unwatch("prive/" + watching + "/notes"); }
+      // Stop only this view's own listeners: Scheduling keeps watching every team's names.
+      if (watching) teamOffs.forEach((f) => f && f());
       watching = me;
       const pid = me;
-      store.watch("public/" + pid, (d) => { if (me !== pid) return; teamData = { [pid]: d }; normalise(); renderTeam(); });
-      store.watch("prive/" + pid + "/notes", (d) => { if (me !== pid) return; notes = d; renderTeam(); });
+      teamOffs = [
+        store.watch("public/" + pid, (d) => { if (me !== pid) return; teamData = { [pid]: d }; normalise(); renderTeam(); }),
+        store.watch("prive/" + pid + "/notes", (d) => { if (me !== pid) return; notes = d; renderTeam(); }),
+      ];
     }
+    startPublic(); watchAllNotes(); renderTeamRecap();
     const p = byId[me];
     document.querySelector("#view-team").style.setProperty("--c", p.couleur);
     $("who").textContent = p.code;
-    $("lg-free").style.background = p.couleur;
+    $("lg-free").style.background = "color-mix(in srgb, " + p.couleur + " 14%, #fff)"; $("lg-free").style.borderLeft = "3px solid " + p.couleur;
   }
 
   function fillSettings(st) {
@@ -1043,10 +1114,13 @@ const CONFIG = {
     const days = [...Array(7)].map((_, i) => addDays(week, i));
     for (const d of days) {
       const h = document.createElement("div"); h.className = "head" + (inRange(d) ? "" : " out");
-      const dt = parse(d);
+      const dt = parse(d), bl = blocksOn(d, me);
       h.innerHTML = "<span></span><small></small>";
       h.firstChild.textContent = cap(dt.toLocaleDateString("en-GB", { weekday: "short" }));
       h.lastChild.textContent = dt.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+      if (bl.length) { h.classList.add("blocked"); const k = document.createElement("span"); k.className = "bk"; k.textContent = "🚫 Blocked"; h.appendChild(k); }
+      h.title = bl.length ? "Blocked: " + bl.map((b) => b.reason).join(", ") : "Click to block this day";
+      if (inRange(d)) h.addEventListener("click", () => openDays(d));
       g.appendChild(h);
     }
     const H = px(DAY1);
@@ -1056,24 +1130,32 @@ const CONFIG = {
     for (const d of days) {
       const col = document.createElement("div"); col.className = "col" + (inRange(d) ? "" : " out"); col.style.height = H + "px"; col.dataset.date = d;
       for (let m = DAY0 + 60; m < DAY1; m += 60) { const l = document.createElement("div"); l.className = "hl"; l.style.top = px(m) + "px"; col.appendChild(l); }
-      const daySlots = slots.filter((s) => s.date === d);
+      const daySlots = slots.filter((s) => s.date === d), dayBl = blocksOn(d, me);
+      if (dayBl.length) {
+        col.classList.add("blocked");
+        const k = document.createElement("div"); k.className = "blk"; k.textContent = "🚫 " + dayBl.map((b) => b.reason).join(" · "); col.appendChild(k);
+      }
       lanes(daySlots);
       for (const s of daySlots) {
         const el = document.createElement("button"); el.type = "button"; el.className = "s" + (s.booked ? " booked" : "");
         el.style.top = (px(s.start) + 1) + "px"; el.style.height = (px(s.end) - px(s.start) - 2) + "px";
         if (s._k > 1) { el.style.left = "calc(4px + " + s._l + " * (100% - 8px) / " + s._k + ")"; el.style.right = "auto"; el.style.width = "calc((100% - 8px) / " + s._k + " - 3px)"; }
         if (s.done) el.classList.add("done");
+        if (dayBl.length) { el.classList.add("onblocked"); el.title = "This day is blocked: " + dayBl.map((b) => b.reason).join(", "); }
         el.textContent = hm(s.start) + "–" + hm(s.end);
-        const sm = document.createElement("small"); sm.textContent = s.booked ? (s.done ? "✓ Done" : "Booked") + (notes[s.key] ? " · " + notes[s.key] : "") : "Free";
+        const sm = document.createElement("small"); sm.textContent = s.booked ? (notes[s.key] || (s.done ? "Done" : "Booked")) : "Free";
+        if (s.done) { const t = document.createElement("span"); t.className = "tick"; t.textContent = "✓"; sm.appendChild(t); }
         el.appendChild(sm);
-        el.addEventListener("click", (ev) => { ev.stopPropagation(); if (el.dataset.moved) { delete el.dataset.moved; return; } openBlock({ id: s.block.id, date: s.date, debut: s.start, fin: s.end, booked: s.booked, done: s.done, who: notes[s.key] || "" }); });
+        if (s.block.note) { const n = document.createElement("span"); n.className = "sn"; n.textContent = "📝 " + s.block.note; el.appendChild(n); el.title = (el.title ? el.title + "\n" : "") + "Note: " + s.block.note; }
+        el.addEventListener("click", (ev) => { ev.stopPropagation(); if (el.dataset.moved) { delete el.dataset.moved; return; } openBlock({ id: s.block.id, date: s.date, debut: s.start, fin: s.end, booked: s.booked, done: s.done, who: notes[s.key] || "", note: s.block.note || "" }); });
         enableMove(el, s, st);
         col.appendChild(el);
       }
-      if (inRange(d)) enableDrag(col, st);
+      if (inRange(d) && !dayBl.length) enableDrag(col, st);
       g.appendChild(col);
     }
 
+    renderBlockedList($("blocked-list"), me);
     // Bookings that no longer match a slot (availability deleted or length changed)
     const keys = new Set(slots.map((s) => s.key));
     const orph = Object.keys(res).filter((k) => !keys.has(k) && k.split("_")[0] >= today).sort();
@@ -1148,6 +1230,7 @@ const CONFIG = {
         if (!moved) return;
         el.dataset.moved = "1";
         if (!target || !inRange(target.date) || (target.date === s.date && target.start === s.start)) { renderTeam(); return; }
+        if (target.date !== s.date && blocksOn(target.date, me).length) { renderTeam(); return; }
         moveSession(s, st, target.date, target.start);
       };
       document.addEventListener("pointermove", onMove); document.addEventListener("pointerup", onUp);
@@ -1155,7 +1238,7 @@ const CONFIG = {
   }
   function moveSession(s, st, date, start) {
     const dur = s.end - s.start, upd = {};
-    upd[s.block.id] = { date, debut: start, fin: start + dur, s: true };
+    upd[s.block.id] = Object.assign({ date, debut: start, fin: start + dur, s: true }, s.block.note ? { note: s.block.note } : {});
     store.update("public/" + me + "/plages", upd);
     if (s.booked) logChange(me, (notes[s.key] || "?") + "'s " + byId[me].code + " session moved: " + when(s.date, s.start, s.end) + " → " + when(date, start, start + dur), "part");
     else logChange(me, "Moved free session: " + when(s.date, s.start, s.end) + " → " + when(date, start, start + dur));
@@ -1194,7 +1277,7 @@ const CONFIG = {
     }
     for (const b of f.children) b.setAttribute("aria-pressed", String(b.dataset.f === histFilter));
     const seen = renderHistory.seen;
-    const items = Object.values(hist).filter((h) => histFilter === "all" || (h.kind || "cal") === histFilter).sort((a, b) => b.ts - a.ts);
+    const items = Object.values(hist).filter((h) => histFilter === "all" || h.kind === "block" || (h.kind || "cal") === histFilter).sort((a, b) => b.ts - a.ts);
     const list = $("hist-list"); list.innerHTML = "";
     $("hist-clear").disabled = !Object.keys(hist).length;
     if (!items.length) { list.innerHTML = '<div class="empty">' + (Object.keys(hist).length ? "Nothing here. Try another filter." : "No changes yet.") + '</div>'; return; }
@@ -1257,7 +1340,7 @@ const CONFIG = {
   function openBlock(b) {
     editing = b;
     $("block-title").textContent = b.id ? byId[me].code + " session · " + (b.booked ? (b.done ? "done" : "booked") : "free") : "Add availability";
-    $("block-sub").textContent = b.id ? "Change the day or times of this session, or delete it." : "The times you enter are split into sessions of the task duration.";
+    $("block-sub").textContent = b.id ? "Change the day or times of this session, add a note, or delete it." : "The times you enter are split into sessions of the task duration.";
     $("block-who").hidden = !b.booked;
     $("block-who").textContent = b.booked ? "Booked for " + (b.who || "a participant") + ". Changing the times keeps the booking. To delete this session, the booking must first be cancelled in Scheduling." : "";
     $("b-date").value = b.date || week; $("b-date").min = today; $("b-date").max = CONFIG.fin;
@@ -1265,6 +1348,7 @@ const CONFIG = {
     $("b-repeat").value = ""; $("b-repeat").max = CONFIG.fin;
     $("b-delete").hidden = !b.id || !!b.booked; $("block-error").hidden = true;
     $("b-repeat").closest("label").hidden = !!b.id; preview();
+    $("b-note-box").hidden = !b.id; $("b-note").value = b.note || "";
     $("dlg-block").showModal();
   }
   $("add").addEventListener("click", () => {
@@ -1287,13 +1371,23 @@ const CONFIG = {
     const err = (t) => { $("block-error").textContent = t; $("block-error").hidden = false; };
     if (!date || debut == null || fin == null) return err("Enter the day, start and end.");
     if (fin <= debut) return err("The end must be after the start.");
+    const note = editing.id ? $("b-note").value.trim() : "";
+    if (editing.id && date === editing.date && debut === +editing.debut && fin === +editing.fin) {
+      if (note !== (editing.note || "")) {
+        store.set("public/" + me + "/plages/" + editing.id + "/note", note || null);
+        logChange(me, (note ? "Note on " : "Note removed from ") + (editing.booked ? (editing.who || "?") + "'s " : "free ") + byId[me].code + " session " + when(date, debut, fin) + (note ? ": " + note : ""), editing.booked ? "part" : "cal");
+      }
+      $("dlg-block").close(); return;
+    }
     if (date > CONFIG.fin) return err("The calendar ends on " + longDay(CONFIG.fin) + ".");
     const upd = {};
     // Editing one session keeps exactly the times typed; a new range is split into sessions.
     const parts = editing.id ? [[debut, fin]] : sessionsFor(debut, fin);
-    const days = [date]; if (rep) for (let d = addDays(date, 7); d <= rep && d <= CONFIG.fin; d = addDays(d, 7)) days.push(d);
+    const bl = blocksOn(date, me);
+    if (bl.length && !(editing.id && editing.date === date)) return err("This day is blocked: " + bl.map((b) => b.reason).join(", ") + ".");
+    const days = [date]; if (rep) for (let d = addDays(date, 7); d <= rep && d <= CONFIG.fin; d = addDays(d, 7)) if (!blocksOn(d, me).length) days.push(d);
     if (editing.id) upd[editing.id] = null;
-    for (const d of days) for (const [a, z] of parts) upd[uid()] = { date: d, debut: a, fin: z, s: true };
+    for (const d of days) for (const [a, z] of parts) upd[uid()] = Object.assign({ date: d, debut: a, fin: z, s: true }, note ? { note } : {});
     store.update("public/" + me + "/plages", upd);
     if (editing.id && editing.booked) {
       const ok = editing.date + "_" + editing.debut, nk = date + "_" + debut, note = notes[ok], val = editing.done ? "done" : true;
@@ -1326,7 +1420,7 @@ const CONFIG = {
   const recOf = (name) => partsData()[pkey(name)];
   const nameOf = (name) => { const r = recOf(name); return (r && r.name) || String(name || "").trim(); };
   const closeOn = (d) => d.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => d.close()));
-  ["dlg-slot", "dlg-part", "dlg-confirm", "dlg-clear"].forEach((id) => closeOn($(id)));
+  ["dlg-slot", "dlg-part", "dlg-confirm", "dlg-clear", "dlg-days"].forEach((id) => closeOn($(id)));
 
   function allBookings() {
     const out = [];
@@ -1335,7 +1429,7 @@ const CONFIG = {
       const slots = new Map(slotsOf(pubData, p.id).slots.map((x) => [x.key, x]));
       for (const k of Object.keys(res)) {
         const [date, t] = k.split("_"), sl = slots.get(k);
-        out.push({ pid: p.id, p, key: k, date, start: +t, end: sl ? sl.end : +t + (+st.duree || 60), who: (nt[k] || "").trim(), done: res[k] === "done" });
+        out.push({ pid: p.id, p, key: k, date, start: +t, end: sl ? sl.end : +t + (+st.duree || 60), who: (nt[k] || "").trim(), done: res[k] === "done", snote: (sl && sl.block.note) || "" });
       }
     }
     return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start));
@@ -1369,6 +1463,7 @@ const CONFIG = {
     const person = people().get(pkey(nm)) || { name: nm, rec: {}, list: [] };
     const others = person.list.filter((b) => !(b.pid === s.pid && b.key === s.rk));
     const disp = person.name;
+    for (const b of blocksOn(s.date, s.pid)) out.bad.push("This day is blocked for " + whoBlocked(b) + ": " + b.reason + ".");
     const same = others.find((b) => b.pid === s.pid);
     if (same) out.bad.push(disp + " already has a " + byId[s.pid].code + " session: " + when(same.date, same.start, same.end) + ". Cancel it first.");
     if (person.rec.before && person.rec.before[s.pid]) out.bad.push(disp + " already did " + byId[s.pid].code + " before.");
@@ -1405,6 +1500,7 @@ const CONFIG = {
     for (const v of people().values()) { const o = document.createElement("option"); o.value = v.name; dl.appendChild(o); }
     $("slot-sub").textContent = cap(longDay(s.date)) + ", " + hm(s.start) + "–" + hm(s.end);
     setSlotMode(s.booked ? "booked" : "free");
+    const sn = s.block && s.block.note; $("slot-snote").hidden = !sn; $("slot-snote").textContent = sn ? "📝 " + byId[s.pid].code + " team note: " + sn : "";
     $("dlg-slot").showModal();
     if (!s.booked) $("slot-note").focus();
   }
@@ -1602,7 +1698,7 @@ const CONFIG = {
     const all = M.bal.all, v = $("bal-verdict");
     v.className = "alert " + (all.nc === 0 ? "info" : M.bal.F.ok && M.bal.M.ok && all.ok ? "good" : "warn");
     v.textContent = all.nc === 0 ? "No control with sex and age yet." : M.bal.F.ok && M.bal.M.ok && all.ok ? "✓ Groups balanced: same numbers, mean ages within ± " + B().maxMeanDiff + " y, no difference in means or variances (p > " + B().minP + ")."
-      : "Not balanced yet. Target: same numbers of women and men, mean age difference within ± " + B().maxMeanDiff + " y, and p > " + B().minP + " for means and variances. p-values are only meaningful once the groups are nearly complete.";
+      : "Not balanced yet. Target: same numbers of women and men, mean age difference within ± " + B().maxMeanDiff + " y, and p > " + B().minP + " for means and variances.";
   }
   // Would this candidate help? Compares the balance with and without them.
   function testCandidate() {
@@ -1654,7 +1750,7 @@ const CONFIG = {
   }
   function renderPeople(pm, M) {
     const body = $("ptab-body"); body.innerHTML = "";
-    document.querySelectorAll("table.ptab th.pc").forEach((th) => th.style.setProperty("--c", byId[th.dataset.pid].couleur));
+    document.querySelectorAll("table.ptab th.pc[data-pid]").forEach((th) => th.style.setProperty("--c", byId[th.dataset.pid].couleur));
     const list = [...pm.values()].sort((a, b) => a.name.localeCompare(b.name, "fr", { sensitivity: "base" }));
     if (!list.length) { body.innerHTML = '<tr><td colspan="8" style="color:var(--ink-400)">No participant yet. Book someone in the calendar, or add a participant above.</td></tr>'; return; }
     for (const v of list) {
@@ -1680,25 +1776,56 @@ const CONFIG = {
       tdm.textContent = !c ? "fill in sex and age" : c.med ? (c.med.sexe === "F" ? "woman" : "man") + ", " + c.med.age + " y (" + (c.age - c.med.age > 0 ? "+" : "") + (c.age - c.med.age) + ")" : "extra (more " + (c.sexe === "F" ? "women" : "men") + " than meditators)";
       tdm.style.color = c && c.med ? "" : (c ? "#b45309" : "var(--ink-400)");
       tr.appendChild(tdm);
-      // One column per paradigm: planned / done, with a "done" tick box
-      for (const p of P) {
-        const td = document.createElement("td"), x = pstat(v, p.id); td.className = "st";
-        if (!x) { td.classList.add("none"); td.textContent = "—"; }
-        else if (x.before) { td.classList.add("done"); td.textContent = "✓ done before"; }
-        else {
-          if (x.done) td.classList.add("done");
-          td.append((x.done ? "✓ " : "") + shortDay(x.b.date));
-          const sm = document.createElement("small"); sm.textContent = hm(x.b.start) + "–" + hm(x.b.end) + (x.done ? "" : " · planned"); td.appendChild(sm);
-          const lb = document.createElement("label"), cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = x.done;
-          cb.addEventListener("change", () => setDone(x.b, cb.checked));
-          lb.append(cb, "done"); td.appendChild(lb);
-        }
-        tr.appendChild(td);
-      }
-      const tdi = document.createElement("td"); tdi.className = "info"; tdi.textContent = v.rec.info || ""; tr.appendChild(tdi);
+      for (const p of P) tr.appendChild(stCell(v, p, true));
+      tr.appendChild(infoCell(v));
       body.appendChild(tr);
     }
   }
+  // One cell per paradigm: date (bold), time, planned / done; editable = with a "done" tick box
+  function stCell(v, p, editable) {
+    const td = document.createElement("td"), x = pstat(v, p.id); td.className = "st";
+    if (!x) { td.classList.add("none"); td.textContent = "—"; return td; }
+    if (x.before) { td.classList.add("done"); const d = document.createElement("span"); d.className = "d"; d.textContent = "✓ done before"; td.appendChild(d); return td; }
+    if (x.done) td.classList.add("done");
+    const d = document.createElement("span"); d.className = "d"; d.textContent = (x.done ? "✓ " : "") + shortDay(x.b.date); td.appendChild(d);
+    const sm = document.createElement("small"); sm.textContent = hm(x.b.start) + "–" + hm(x.b.end) + (x.done ? " · done" : " · planned"); td.appendChild(sm);
+    if (x.b.snote) { const n = document.createElement("span"); n.className = "sn"; n.textContent = "📝 " + x.b.snote; td.appendChild(n); }
+    if (editable) {
+      const lb = document.createElement("label"), cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = x.done;
+      cb.addEventListener("change", () => setDone(x.b, cb.checked));
+      lb.append(cb, "done"); td.appendChild(lb);
+    }
+    return td;
+  }
+  function infoCell(v) { const td = document.createElement("td"), d = document.createElement("div"); td.className = "info"; d.textContent = v.rec.info || ""; td.appendChild(d); return td; }
+
+  /* ----- Team area: read-only summary of everybody's bookings ----- */
+  function renderTeamRecap() {
+    if (!me || !byId[me] || $("team").hidden) return;
+    const box = $("team-recap"), body = $("tr-body");
+    box.style.setProperty("--c", byId[me].couleur);
+    $("tr-sub").textContent = "Read-only: bookings are made in Scheduling. The " + byId[me].code + " column is highlighted, so you can see when each person comes for the other sessions, before or after yours.";
+    const head = $("tr-head"); head.innerHTML = "";
+    for (const t of ["Participant", "Sex", "Age", ...P.map((p) => p.code), "Notes"]) {
+      const th = document.createElement("th"); th.textContent = t; const p = P.find((x) => x.code === t);
+      if (p) { th.className = "pc" + (p.id === me ? " mine" : ""); th.style.setProperty("--c", p.couleur); }
+      head.appendChild(th);
+    }
+    const key = (v) => { const x = pstat(v, me); return x && x.b ? "0" + x.b.date + pad(x.b.start) : x ? "1" : "2" + v.name.toLowerCase(); };
+    const list = [...people().values()].sort((a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
+    body.innerHTML = "";
+    $("tr-count").textContent = list.length ? "(" + list.length + ")" : "";
+    if (!list.length) { body.innerHTML = '<tr><td colspan="7" style="color:var(--ink-400)">No participant booked yet.</td></tr>'; return; }
+    for (const v of list) {
+      const tr = document.createElement("tr");
+      const tdn = document.createElement("td"); tdn.className = "nm"; const b = document.createElement("b"); b.textContent = v.name; b.style.fontSize = "15px"; tdn.appendChild(b); tr.appendChild(tdn);
+      for (const t of [v.rec.sexe || "–", v.rec.age || "–"]) { const td = document.createElement("td"); td.textContent = t; tr.appendChild(td); }
+      for (const p of P) { const td = stCell(v, p, false); if (p.id === me) td.classList.add("mine"); tr.appendChild(td); }
+      tr.appendChild(infoCell(v));
+      body.appendChild(tr);
+    }
+  }
+
   function renderMatching(M) {
     const { meds } = M;
     $("meds-title").textContent = "Meditators (" + meds.length + ", " + meds.filter((m) => m.ctl).length + " paired)";
@@ -1850,13 +1977,13 @@ const CONFIG = {
     // One tab per paradigm
     for (const p of P) {
       const sh = wb.addWorksheet(p.code, { views: [{ state: "frozen", ySplit: 1 }] });
-      sh.addRow(["Date", "Start", "End", "Participant", "Status", "Notes"]); bold(sh.getRow(1));
-      [12, 8, 8, 18, 13, 50].forEach((w, i) => { sh.getColumn(i + 1).width = w; });
+      sh.addRow(["Date", "Start", "End", "Participant", "Status", "Session note", "Participant notes"]); bold(sh.getRow(1));
+      [12, 8, 8, 18, 13, 36, 50].forEach((w, i) => { sh.getColumn(i + 1).width = w; });
       const rows = [];
       for (const v of list) { const x = pstat(v, p.id); if (x) rows.push({ v, x }); }
       rows.sort((a, b) => (a.x.b ? a.x.b.date + pad(a.x.b.start) : "0") < (b.x.b ? b.x.b.date + pad(b.x.b.start) : "0") ? -1 : 1);
       for (const { v, x } of rows) {
-        const r = sh.addRow([x.b ? xd(x.b.date) : "", x.b ? hm(x.b.start) : "", x.b ? hm(x.b.end) : "", { text: v.name, hyperlink: link(tab.get(v.key)) }, status(x), v.rec.info || ""]);
+        const r = sh.addRow([x.b ? xd(x.b.date) : "", x.b ? hm(x.b.start) : "", x.b ? hm(x.b.end) : "", { text: v.name, hyperlink: link(tab.get(v.key)) }, status(x), (x.b && x.b.snote) || "", v.rec.info || ""]);
         r.getCell(1).numFmt = "dd/mm/yyyy"; r.getCell(4).font = { color: { argb: "FF1D4ED8" }, underline: true };
       }
     }
@@ -1912,11 +2039,12 @@ const CONFIG = {
   function startCoord() {
     coordMode = true;
     if (location.hash !== "#scheduling") { location.hash = "#scheduling"; return; }
-    if (!coordWatching) {
-      coordWatching = true;
-      for (const p of P) store.watch("prive/" + p.id + "/notes", (d) => { coordNotes[p.id] = d; if (pubStarted) { renderList(); renderTools(); } });
-    }
+    watchAllNotes();
     showPublic(true);
+  }
+  function watchAllNotes() {
+    if (coordWatching) return; coordWatching = true;
+    for (const p of P) store.watch("prive/" + p.id + "/notes", (d) => { coordNotes[p.id] = d; if (pubStarted) { renderList(); renderTools(); } renderTeamRecap(); });
   }
   function setTab(t) {
     coordTab = t;
@@ -1938,13 +2066,86 @@ const CONFIG = {
     for (let w = 1; addDays(week, 7 * w) <= until; w++)
       for (const b of src) {
         const d = addDays(b.date, 7 * w);
-        if (d > until || d > CONFIG.fin || sig.has(d + "_" + b.debut + "_" + b.fin)) continue;
+        if (d > until || d > CONFIG.fin || sig.has(d + "_" + b.debut + "_" + b.fin) || blocksOn(d, me).length) continue;
         upd[uid()] = { date: d, debut: +b.debut, fin: +b.fin, s: true };
       }
     const n = Object.keys(upd).length;
     if (n) { store.update("public/" + me + "/plages", upd); logChange(me, "Copied the week of " + shortDay(week) + " to the following weeks until " + shortDay(until) + " (" + n + " sessions added)"); }
     $("dlg-copy").close();
   });
+
+  /* ----- Blocked days: public/blocages/<id> = { from, to, pid ("pps" … or "all"), reason, by, ts } ----- */
+  let teamBlocks = {}, blocksWatching = false;
+  const blocksData = () => (coordMode ? pubData.blocages : teamBlocks) || {};
+  const blockList = () => Object.entries(blocksData()).map(([id, b]) => Object.assign({ id }, b)).sort((a, b) => a.from < b.from ? -1 : 1);
+  function blocksOn(date, pid) { return blockList().filter((b) => b.from <= date && date <= (b.to || b.from) && (b.pid === "all" || !pid || b.pid === pid)); }
+  const whoBlocked = (b) => b.pid === "all" ? "All paradigms" : byId[b.pid] ? byId[b.pid].code : b.pid;
+  const rangeTxt = (b) => b.to && b.to !== b.from ? shortDay(b.from) + " → " + shortDay(b.to) : shortDay(b.from);
+  function watchBlocks() {
+    if (blocksWatching) return; blocksWatching = true;
+    store.ensureAuth().then(() => store.watch("public/blocages", (d) => { teamBlocks = d || {}; if (me) renderTeam(); }));
+  }
+  function renderBlockedList(box, pid) {
+    const list = blockList().filter((b) => (b.to || b.from) >= today && (!pid || b.pid === "all" || b.pid === pid));
+    box.hidden = !list.length; box.innerHTML = "";
+    if (!list.length) return;
+    const h = document.createElement("b"); h.textContent = "🚫 Blocked days" + (pid ? " for " + byId[pid].code : "") + " (no session can be added or booked)"; box.appendChild(h);
+    const ul = document.createElement("ul");
+    for (const b of list) {
+      const li = document.createElement("li"), t = document.createElement("span");
+      t.textContent = rangeTxt(b) + " · " + whoBlocked(b) + " · " + b.reason + (b.by ? " (set by " + b.by + ")" : "");
+      const x = document.createElement("button"); x.type = "button"; x.textContent = "Unblock";
+      x.addEventListener("click", () => confirmBox("Unblock " + rangeTxt(b) + "?", whoBlocked(b) + " · " + b.reason + ". Sessions can be added and booked again on these days.", "Unblock", () => {
+        store.set("public/blocages/" + b.id, null);
+        logChange(b.pid === "all" ? null : b.pid, "✓ Unblocked " + rangeTxt(b) + " for " + whoBlocked(b) + " (was: " + b.reason + ")", "block");
+      }));
+      li.append(t, x); ul.appendChild(li);
+    }
+    box.appendChild(ul);
+  }
+  function openDays(date) {
+    const sel = $("bd-pid"); sel.innerHTML = "";
+    for (const [v, l] of [...P.map((p) => [p.id, p.code]), ["all", "All paradigms"]]) { const o = document.createElement("option"); o.value = v; o.textContent = l; sel.appendChild(o); }
+    sel.value = coordMode ? (filter !== "all" ? filter : "all") : me;
+    $("bd-from").value = date && date >= today ? date : today; $("bd-from").min = today; $("bd-from").max = CONFIG.fin;
+    $("bd-to").value = ""; $("bd-to").min = today; $("bd-to").max = CONFIG.fin;
+    $("bd-reason").value = ""; $("bd-error").hidden = true;
+    checkDays(); $("dlg-days").showModal(); $("bd-reason").focus();
+  }
+  function daysSel() {
+    const from = $("bd-from").value, to = $("bd-to").value || from, out = [];
+    if (!from || to < from) return out;
+    for (let d = from; d <= to && out.length < 400; d = addDays(d, 1)) out.push(d);
+    return out;
+  }
+  function checkDays() {
+    const days = new Set(daysSel()), pid = $("bd-pid").value, box = $("bd-alerts"); box.innerHTML = "";
+    if (!days.size) return;
+    const src = coordMode ? pubData : teamData;
+    const hit = P.filter((p) => pid === "all" || p.id === pid).flatMap((p) => slotsOf(src, p.id).slots.filter((s) => days.has(s.date)).map((s) => Object.assign({ p }, s)));
+    const already = [...days].flatMap((d) => blocksOn(d, pid === "all" ? null : pid)).filter((b, i, a) => a.indexOf(b) === i);
+    const c = { bad: [], warn: [], info: [] };
+    if (hit.length) {
+      const nb = hit.filter((s) => s.booked).length;
+      c.warn.push(hit.length + " session" + (hit.length > 1 ? "s" : "") + " already on " + (days.size > 1 ? "these days" : "this day") + (nb ? " (" + nb + " booked)" : "") + ". They are kept but shown in red: delete them or cancel the bookings if needed.");
+    }
+    for (const b of already) c.info.push("Already blocked: " + rangeTxt(b) + " · " + whoBlocked(b) + " · " + b.reason);
+    showAlerts(box, c);
+  }
+  ["bd-from", "bd-to", "bd-pid"].forEach((id) => $(id).addEventListener("change", checkDays));
+  $("bd-go").addEventListener("click", () => {
+    const from = $("bd-from").value, to = $("bd-to").value, pid = $("bd-pid").value, reason = $("bd-reason").value.trim();
+    const err = (t) => { $("bd-error").textContent = t; $("bd-error").hidden = false; };
+    if (!from) return err("Choose the first day.");
+    if (to && to < from) return err("The last day must be after the first day.");
+    if (!reason) return err("Write the reason (e.g. Room unavailable).");
+    const b = { from, to: to && to !== from ? to : null, pid, reason, by: coordMode ? "Scheduling" : byId[me].code, ts: Date.now() };
+    store.set("public/blocages/" + uid(), b);
+    logChange(pid === "all" ? null : pid, "🚫 " + whoBlocked(b) + " blocked " + rangeTxt(b) + ": " + reason, "block");
+    $("dlg-days").close();
+  });
+  $("block-days").addEventListener("click", () => openDays([...Array(7)].map((_, i) => addDays(week, i)).find(inRange)));
+  $("p-block-days").addEventListener("click", () => openDays(pWeek > today ? pWeek : today));
 
   /* ----- Clear the week: delete its sessions (booked ones only if ticked) ----- */
   let clearList = [];
