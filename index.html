@@ -27,6 +27,8 @@ const CONFIG = {
     messagingSenderId: "641288705551",
     appId: "1:641288705551:web:cdbbfebfc7a6311720757a"
   },
+  // Shared team account (Firebase > Authentication > Users). Only the password is typed in the app.
+  loginEmail: "team@example.com",
   // Meditators to match (age and sex only, no identity), 29 people.
   meditants: [
     { age: 69, sexe: "F" },
@@ -216,6 +218,9 @@ const CONFIG = {
   /* ------------------------- Team area ------------------------- */
   .sans { font-family: var(--font-sans); }
   .login { max-width: 420px; margin: 28px auto; }
+  .lock { position: fixed; inset: 0; z-index: 1000; background: var(--bg, #f6f6f4); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .lock[hidden] { display: none; }
+  .lock .card { width: 100%; max-width: 380px; }
   .login h2, .card h2 { font-family: var(--font-sans); font-size: 17px; color: var(--ink-900); margin: 0 0 12px; }
   .pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
   .pick button { border-left: 5px solid var(--c); }
@@ -455,6 +460,17 @@ const CONFIG = {
 </style>
 </head>
 <body>
+<div id="lock" class="lock" hidden>
+  <form class="card" id="lock-form" autocomplete="on">
+    <p class="kicker" style="margin:0 0 4px">Control study · CRNL</p>
+    <h2 style="margin:0 0 6px">Team password</h2>
+    <p class="sans" style="margin:0 0 14px;color:var(--ink-600);font-size:14px">Enter the password shared by the team. This browser stays signed in until you lock it.</p>
+    <input type="email" id="lock-user" autocomplete="username" hidden>
+    <input type="password" id="lock-pw" autocomplete="current-password" placeholder="Password" required style="width:100%;margin-bottom:10px">
+    <button class="btn main" type="submit" id="lock-go" style="width:100%">Open</button>
+    <p class="error" id="lock-err" hidden></p>
+  </form>
+</div>
 
 <!-- ============================ Participant view ============================ -->
 <div id="view-public" hidden>
@@ -556,6 +572,7 @@ const CONFIG = {
       <div class="pick" id="pick"></div>
       <p class="error" id="login-error" hidden></p>
       <button class="btn line" id="open-history" type="button" style="width:100%;margin-top:14px">History of changes <span class="badge" id="hist-badge" hidden></span></button>
+      <button class="btn line small" id="lock-now" type="button" style="margin-top:10px" hidden>🔒 Lock this browser</button>
     </section>
 
     <section id="history" hidden>
@@ -871,18 +888,47 @@ const CONFIG = {
   function firebaseStore() {
     firebase.initializeApp(CONFIG.firebase);
     const db = firebase.database(), auth = firebase.auth();
-        return {
+    // Nothing is read or written before the team password has been entered: every call waits for "ready".
+    let ready, signedIn = false;
+    const readyP = new Promise((res) => { ready = res; });
+    const lock = $("lock");
+    auth.onAuthStateChanged((u) => {
+      if (u && !u.isAnonymous) { signedIn = true; lock.hidden = true; $("lock-now").hidden = false; ready(); return; }
+      if (u && u.isAnonymous) auth.signOut(); // old anonymous session from the previous version
+      if (signedIn) { location.reload(); return; }
+      lock.hidden = false; setTimeout(() => $("lock-pw").focus(), 50);
+    });
+    $("lock-user").value = CONFIG.loginEmail;
+    $("lock-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const pw = $("lock-pw").value, err = $("lock-err"); if (!pw) return;
+      $("lock-go").disabled = true; err.hidden = true;
+      auth.signInWithEmailAndPassword(CONFIG.loginEmail, pw).catch((x) => {
+        const c = (x && x.code) || "";
+        err.textContent = /wrong-password|invalid-credential|invalid-login|user-not-found|invalid-email/.test(c) ? "Wrong password." :
+          /too-many-requests/.test(c) ? "Too many attempts. Wait a few minutes and try again." :
+          /network/.test(c) ? "No connection. Check your internet and try again." : "Could not sign in (" + c + ").";
+        err.hidden = false; $("lock-pw").select();
+      }).finally(() => { $("lock-go").disabled = false; });
+    });
+    $("lock-now").addEventListener("click", () => auth.signOut());
+    return {
       // Returns a function that removes only this listener (other views may watch the same path).
-      watch(path, cb, onErr) { const ref = db.ref(path), fn = (s) => cb(s.val() || {}); ref.on("value", fn, onErr || ((e) => console.error(e))); return () => ref.off("value", fn); },
-      unwatch(path) { db.ref(path).off(); },
-      set(path, val) { return db.ref(path).set(val == null ? null : val); },
-      update(base, obj) { return db.ref(base).update(obj); },
-      ensureAuth() { return auth.currentUser ? Promise.resolve() : auth.signInAnonymously(); },
-      login(pid) { return auth.signInAnonymously().then(() => { try { localStorage.setItem("planificateur-role", pid); } catch (e) {} return pid; }); },
+      watch(path, cb, onErr) {
+        let ref = null, dead = false; const fn = (s) => cb(s.val() || {});
+        readyP.then(() => { if (dead) return; ref = db.ref(path); ref.on("value", fn, onErr || ((e) => console.error(e))); });
+        return () => { dead = true; if (ref) ref.off("value", fn); };
+      },
+      unwatch(path) { readyP.then(() => db.ref(path).off()); },
+      set(path, val) { return readyP.then(() => db.ref(path).set(val == null ? null : val)); },
+      update(base, obj) { return readyP.then(() => db.ref(base).update(obj)); },
+      ensureAuth() { return readyP; },
+      login(pid) { return readyP.then(() => { try { localStorage.setItem("planificateur-role", pid); } catch (e) {} return pid; }); },
       logout() { try { localStorage.removeItem("planificateur-role"); } catch (e) {} return Promise.resolve(); },
-      onSession(cb) { auth.onAuthStateChanged((u) => { let r = null; try { r = localStorage.getItem("planificateur-role"); } catch (e) {} cb(u ? r : null); }); }
+      onSession(cb) { readyP.then(() => { let r = null; try { r = localStorage.getItem("planificateur-role"); } catch (e) {} cb(r); }); }
     };
   }
+
 
   /* ============================ Participant view ============================ */
   let pubData = {}, pubStarted = false, filter = "all", coordMode = false, coordNotes = {};
