@@ -59,7 +59,8 @@ const CONFIG = {
     { age: 53, sexe: "M" },
     { age: 42, sexe: "F" }
   ],
-  toleranceAge: 5, // age tolerance in years (±), can be changed in the Booking view
+  // Group balance targets: mean age difference (years) and minimum p-value for means and variances
+  equilibre: { maxMeanDiff: 2, minP: 0.5 },
   paradigmes: [
     { id: "pps", code: "PPS", nom: "PPS", description: "Computer tasks about consciousness.",
       couleur: "#7c3aed", defauts: { duree: 180, ecart: 0 } },
@@ -206,6 +207,7 @@ const CONFIG = {
   .btn.line { background: var(--card); color: var(--ink-900); border: 1.5px solid var(--line); }
   .btn.danger { background: transparent; color: #a3261d; border: 1.5px solid #d9a39d; }
   .btn.small { font-size: 14px; padding: 7px 12px; min-height: 36px; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
 
   footer.foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-600); text-align: center; }
   footer.foot p { margin: 0 0 6px; }
@@ -358,6 +360,68 @@ const CONFIG = {
   .chip[aria-pressed="true"] { background: var(--ink-900); color: var(--card); border-color: var(--ink-900); }
   .btn.main { background: var(--ink-900); color: var(--card); }
   .grid.pub .head.today { color: var(--ink-900); }
+
+  /* ---------------- Scheduling: tabs, alerts, participant table ---------------- */
+  .tabs { display: flex; gap: 4px; margin: 6px 0 16px; border-bottom: 1px solid var(--line); }
+  .tabs button { font: 700 15px var(--font-sans); background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 14px; color: var(--ink-600); cursor: pointer; margin-bottom: -1px; }
+  .tabs button[aria-selected="true"] { color: var(--ink-900); border-bottom-color: var(--ink-900); }
+  .tabs .count { font-weight: 600; color: var(--ink-400); margin-left: 4px; }
+  .alert { font-family: var(--font-sans); font-size: 15px; line-height: 1.4; border-radius: 10px; padding: 10px 12px; margin: 10px 0 0; }
+  .alert p { margin: 0; } .alert p + p { margin-top: 4px; }
+  .alert.bad { background: #fde8e8; color: #9b1c1c; border: 1.5px solid #f3b1b1; font-weight: 600; }
+  .alert.warn { background: var(--warn-bg); color: var(--warn-ink); }
+  .alert.info { background: var(--cream-100); color: var(--ink-900); }
+  .pill { display: inline-block; font-family: var(--font-sans); font-size: 13px; font-weight: 700; border-radius: 999px; padding: 2px 10px; margin: 0 0 6px; }
+  .pill.plan { background: var(--cream-100); color: var(--ink-600); }
+  .pill.done { background: #d1fae5; color: #065f46; }
+  textarea { font: 15px var(--font-sans); display: block; width: 100%; min-height: 64px; margin-top: 4px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink-900); resize: vertical; }
+  dialog .btns + .btns { margin-top: 8px; }
+  fieldset.before { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px 10px; margin: 0; font-family: var(--font-sans); font-size: 14px; }
+  fieldset.before legend { font-size: 13px; font-weight: 600; color: var(--ink-600); padding: 0 4px; }
+  fieldset.before label { display: inline-flex; align-items: center; gap: 6px; margin-right: 16px; }
+  #dlg-copy label.until { font-size: 16px; font-weight: 800; color: var(--ink-900); }
+  #dlg-copy label.until input { font-weight: 600; }
+  .s .nm { display: block; font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .s .tm { display: block; font-weight: 600; }
+  .s.booked.done { background: repeating-linear-gradient(135deg, #d1fae5 0 8px, #e7fbf2 8px 14px); border-left-color: #10b981; color: #065f46; }
+  .tablewrap { overflow-x: auto; }
+  table.ptab { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 860px; }
+  table.ptab th { text-align: left; color: var(--ink-600); font-weight: 600; border-bottom: 1px solid var(--line); padding: 6px 8px; white-space: nowrap; }
+  table.ptab th.pc::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 6px; }
+  table.ptab td { border-bottom: 1px solid var(--line); padding: 6px 8px; vertical-align: top; }
+  table.ptab td.nm button { font: 700 15px var(--font-sans); background: none; border: 0; padding: 0; color: var(--ink-900); cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+  table.ptab td.nm .w { color: #b91c1c; font-size: 12.5px; font-weight: 600; margin-top: 2px; }
+  table.ptab select, table.ptab input[type=number] { min-height: 34px; padding: 4px 6px; font-size: 14px; }
+  table.ptab input[type=number] { width: 64px; }
+  table.ptab .tofill { border-color: #f59e0b; background: var(--warn-bg); }
+  table.ptab .st { white-space: nowrap; }
+  table.ptab .st small { display: block; color: var(--ink-600); }
+  table.ptab .st.done { color: #047857; font-weight: 700; }
+  table.ptab .st.none { color: var(--ink-400); }
+  table.ptab .st label { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--ink-600); cursor: pointer; }
+  table.ptab td.info { max-width: 220px; color: var(--ink-600); font-size: 13px; }
+  .stat.alert-stat { border-color: #f59e0b; background: var(--warn-bg); }
+  .mdot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 2px solid var(--ink-400); background: transparent; vertical-align: -1px; }
+  .mdot.on { background: #10b981; border-color: #10b981; }
+  .mchip .mdot { margin-right: 6px; }
+  .mchip.on { border-color: #10b981; }
+  .mgrid { grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 0; }
+  @media (max-width: 760px) { .mgrid { grid-template-columns: 1fr; } }
+  .mgrid > .card { margin: 0; }
+  #rec .stats { margin: 0 0 4px; }
+  table.bal { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 700px; }
+  table.bal th, table.bal td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  table.bal thead th { color: var(--ink-600); font-weight: 600; font-size: 13px; }
+  table.bal tbody th { font-weight: 700; }
+  table.bal tr.tot { background: var(--cream-50); }
+  table.bal td.good { color: #047857; font-weight: 700; } table.bal td.good::after { content: " ✓"; }
+  table.bal td.bad { color: #b45309; font-weight: 700; }
+  .alert.good { background: #d1fae5; color: #065f46; font-weight: 600; }
+  .cand { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 15px; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .alert.bad { background: #3b1414; color: #fca5a5; border-color: #7f1d1d; }
+    :root:not([data-theme="light"]) .s.booked.done { background: repeating-linear-gradient(135deg, #12372b 0 8px, #0f2d24 8px 14px); color: #a7f3d0; } }
+  :root[data-theme="dark"] .alert.bad { background: #3b1414; color: #fca5a5; border-color: #7f1d1d; }
+  :root[data-theme="dark"] .s.booked.done { background: repeating-linear-gradient(135deg, #12372b 0 8px, #0f2d24 8px 14px); color: #a7f3d0; }
 </style>
 </head>
 <body>
@@ -372,37 +436,60 @@ const CONFIG = {
   </header>
   <main class="wrap wide">
     <div class="teambar" id="coord-bar" hidden>
-      <div class="sans" style="font-size:15px;color:var(--ink-600)">Click a free slot to book it with the participant's code or first name. Click a booked slot to edit or free it.</div>
-      <div class="actions"><button class="btn line small" id="coord-logout" type="button">← All calendars</button></div>
-    </div>
-    <section id="coord-tools" class="card tools" hidden>
-      <div class="stats" id="stats"></div>
-      <div class="tools-row">
-        <label class="find">Find a participant <input type="text" id="find" placeholder="e.g. C014" autocomplete="off"></label>
-        <button class="btn line small" id="export" type="button">⬇ Export bookings (Excel)</button>
+      <div class="sans" style="font-size:15px;color:var(--ink-600)">Click a free slot to book a participant. Click a booked slot to mark it done, add notes, change the participant or cancel the booking.</div>
+      <div class="actions">
+        <button class="btn line small" id="export" type="button">⬇ Export to Excel</button>
+        <button class="btn line small" id="coord-logout" type="button">← All calendars</button>
       </div>
-      <div id="pcard" hidden></div>
-    </section>
-    <details class="card tools" id="matching" hidden>
-      <summary class="msum">Matching with meditators <span id="msum"></span></summary>
+    </div>
+    <div class="tabs" id="coord-tabs" role="tablist" hidden>
+      <button type="button" role="tab" data-tab="cal" aria-selected="true">Calendar</button>
+      <button type="button" role="tab" data-tab="rec" aria-selected="false">Recruitment overview</button>
+    </div>
+    <section id="rec" hidden>
+      <div class="stats" id="stats"></div>
+      <div class="card tools">
+        <div class="tools-row">
+          <h2 style="margin:0">Participants (controls)</h2>
+          <form id="add-part" class="ctl-form" style="margin:0">
+            <input type="text" id="ap-name" placeholder="First name" maxlength="40" autocomplete="off" required style="width:160px">
+            <button class="btn line small" type="submit">+ Add participant</button>
+          </form>
+        </div>
+        <p class="small" style="margin:0">Participants are added here automatically when you book them. Fill in sex and age. Tick “done” after each session. Click a name to edit notes, rename, or record a test already done before this app.</p>
+        <div class="tablewrap"><table class="ptab">
+          <thead><tr><th>Participant</th><th>Sex</th><th>Age</th><th>Paired meditator</th><th class="pc" data-pid="pps">PPS</th><th class="pc" data-pid="cfs">CFS</th><th class="pc" data-pid="fbi">FBI</th><th>Notes</th></tr></thead>
+          <tbody id="ptab-body"></tbody>
+        </table></div>
+      </div>
+      <div class="card tools" id="balance">
+        <h2 style="margin:0">Group balance (sex and age)</h2>
+        <div class="tablewrap"><table class="bal">
+          <thead><tr><th></th><th>Controls / meditators</th><th>Controls: age (mean ± SD)</th><th>Meditators: age (mean ± SD)</th><th>Difference of means</th><th>p means (Welch t)</th><th>p variances (Levene)</th></tr></thead>
+          <tbody id="bal-body"></tbody>
+        </table></div>
+        <p class="alert" id="bal-verdict" style="margin:0"></p>
+        <div class="cand">
+          <b>Test a candidate before calling</b>
+          <select id="cand-sex" aria-label="Candidate sex"><option value="">Sex</option><option value="F">F</option><option value="M">M</option></select>
+          <input type="number" id="cand-age" min="18" max="99" placeholder="Age" aria-label="Candidate age" style="width:80px">
+        </div>
+        <div class="alert" id="cand-out" hidden style="margin:0"></div>
+      </div>
       <div class="mgrid">
-        <div>
-          <h4>Still to recruit</h4>
-          <p class="sans small">Age tolerance ± <input type="number" id="tol" min="0" max="15" step="1" style="width:64px"> years</p>
+        <div class="card tools">
+          <h2 style="margin:0" id="meds-title">Meditators</h2>
+          <p class="small" style="margin:0"><span class="mdot on"></span> paired with a control &nbsp; <span class="mdot"></span> no control yet</p>
+          <div id="meds"></div>
+        </div>
+        <div class="card tools">
+          <h2 style="margin:0">Ages to target</h2>
+          <p class="small" style="margin:0">Exact ages of the meditators who have no control yet. Recruiting these ages brings the two distributions closest.</p>
           <div id="missing"></div>
         </div>
-        <div>
-          <h4>Controls</h4>
-          <form id="ctl-form" class="ctl-form">
-            <input type="text" id="ctl-code" placeholder="Code (C014)" required autocomplete="off" style="width:120px">
-            <select id="ctl-sex" required><option value="">Sex</option><option value="F">F</option><option value="M">M</option></select>
-            <input type="number" id="ctl-age" placeholder="Age" min="18" max="99" required style="width:80px">
-            <button class="btn main small" type="submit">Add</button>
-          </form>
-          <table class="ctl"><thead><tr><th>Code</th><th>Sex</th><th>Age</th><th>Matched with</th><th>Sessions</th><th></th></tr></thead><tbody id="ctl-body"></tbody></table>
-        </div>
       </div>
-    </details>
+    </section>
+    <div id="cal">
     <div class="legend" id="legend" hidden></div>
     <div id="status" class="status" role="status">Loading slots…</div>
     <div class="filters" id="filters" role="group" aria-label="Show sessions"></div>
@@ -415,6 +502,7 @@ const CONFIG = {
     <p class="status" id="p-detail" style="margin:0 0 10px">Tap or click a slot to see its details.</p>
     <div class="gridwrap"><div class="grid pub" id="p-grid"></div></div>
     <p class="sans" id="p-empty" style="font-size:14px;color:var(--ink-600);margin:10px 0 0" hidden></p>
+    </div>
   </main>
 </div>
 
@@ -439,7 +527,7 @@ const CONFIG = {
     <section id="history" hidden>
       <div class="teambar">
         <div class="who" style="--c:var(--ink-400)">History of changes</div>
-        <div class="actions"><button class="btn line small" id="hist-back" type="button">← All calendars</button></div>
+        <div class="actions"><button class="btn danger small" id="hist-clear" type="button">Clear history</button><button class="btn line small" id="hist-back" type="button">← All calendars</button></div>
       </div>
       <div class="filters" id="hist-filters" role="group" aria-label="Filter history"></div>
       <div id="hist-list"></div>
@@ -471,9 +559,9 @@ const CONFIG = {
       </div>
       <div class="weeks" id="weeks" aria-label="Weeks until end of March"></div>
       <div class="legend-team">
-        <span>Click on a day to add one session, drag to add several. Drag a session to move it; click it to book, change or delete it.</span>
-        <span><i id="lg-free"></i>Free (click to book)</span>
-        <span><i style="background:var(--booked)"></i>Booked (click to free)</span>
+        <span>Click on a day to add one session, drag to add several. Drag a session to move it; click it to change or delete it. Participants are booked in Scheduling.</span>
+        <span><i id="lg-free"></i>Free</span>
+        <span><i style="background:var(--booked)"></i>Booked</span>
       </div>
       <div class="gridwrap"><div class="grid" id="grid"></div></div>
       <div id="orphans" class="card orphans" hidden></div>
@@ -486,6 +574,7 @@ const CONFIG = {
   <form method="dialog" id="block-form">
     <h3 id="block-title">Availability</h3>
     <p class="sub" id="block-sub"></p>
+    <p class="alert info" id="block-who" hidden></p>
     <label class="field">Day<input type="date" id="b-date" required></label>
     <div class="row2">
       <label class="field">Start<input type="time" id="b-debut" step="900" required></label>
@@ -495,7 +584,7 @@ const CONFIG = {
     <p class="sans" id="block-preview" style="font-size:13px;color:var(--ink-600);margin:0 0 6px"></p>
     <p class="error" id="block-error" hidden></p>
     <div class="btns">
-      <button class="btn danger small" id="b-delete" type="button">Delete</button>
+      <button class="btn danger small" id="b-delete" type="button">🗑 Delete this session</button>
       <span class="spacer"></span>
       <button class="btn line small" value="cancel" formnovalidate>Cancel</button>
       <button class="btn main small" id="b-save" type="button">Save</button>
@@ -504,20 +593,71 @@ const CONFIG = {
 </dialog>
 
 <dialog id="dlg-slot">
-  <form method="dialog">
+  <form method="dialog" onsubmit="return false">
     <h3 id="slot-title"></h3>
     <p class="sub" id="slot-sub"></p>
-    <label class="field">Participant code or first name
-      <input type="text" id="slot-note" maxlength="40" autocomplete="off">
-    </label>
-    <p class="sans" style="font-size:13px;color:var(--ink-600);margin:0">First name or participant code only, never a surname. Anyone who has the page link can see it.</p>
-    <p class="sans" id="slot-others" style="font-size:13px;margin:10px 0 0" hidden></p>
-    <div class="btns">
-      <button class="btn line small" id="slot-edit" type="button">Change or delete…</button>
+    <p id="slot-status" class="pill" hidden></p>
+    <div id="slot-namebox">
+      <label class="field"><span id="slot-name-label">Participant first name</span>
+        <input type="text" id="slot-note" maxlength="40" autocomplete="off" list="names">
+      </label>
+      <datalist id="names"></datalist>
+      <p class="sans" style="font-size:13px;color:var(--ink-600);margin:0">First name only, never a surname. Anyone who has the page link can see it.</p>
+    </div>
+    <div id="slot-alerts"></div>
+    <div id="slot-infobox">
+      <label class="field" style="margin-top:12px"><span id="slot-info-label">Notes about this participant</span>
+        <textarea id="slot-info" maxlength="500" placeholder="e.g. does not speak French, prefers mornings…"></textarea>
+      </label>
+    </div>
+    <div class="btns" id="btns-free">
       <span class="spacer"></span>
-      <button class="btn line small" value="cancel">Cancel</button>
-      <button class="btn line small" id="slot-savenote" type="button" hidden>Save name</button>
-      <button class="btn main small" id="slot-toggle" type="button"></button>
+      <button class="btn line small" type="button" data-close>Cancel</button>
+      <button class="btn main small" id="slot-book" type="button">Book</button>
+    </div>
+    <div class="btns" id="btns-booked">
+      <button class="btn danger small" id="slot-cancelbk" type="button">✕ Cancel booking</button>
+      <button class="btn line small" id="slot-change" type="button">✎ Change participant</button>
+      <span class="spacer"></span>
+      <button class="btn line small" id="slot-done" type="button"></button>
+      <button class="btn main small" id="slot-save" type="button">Save &amp; close</button>
+    </div>
+    <div class="btns" id="btns-change">
+      <button class="btn line small" id="slot-back" type="button">← Back</button>
+      <span class="spacer"></span>
+      <button class="btn main small" id="slot-rebook" type="button">Save new participant</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-part">
+  <form method="dialog" onsubmit="return false">
+    <h3>Participant</h3>
+    <p class="sub">Only the first name, sex and age are stored here. Full contact details stay in the tracking spreadsheet.</p>
+    <label class="field">First name<input type="text" id="pp-name" maxlength="40" autocomplete="off"></label>
+    <div class="row2">
+      <label class="field">Sex<select id="pp-sex" style="display:block;width:100%;margin-top:4px"><option value="">–</option><option value="F">F</option><option value="M">M</option></select></label>
+      <label class="field">Age<input type="number" id="pp-age" min="18" max="99"></label>
+    </div>
+    <label class="field">Notes<textarea id="pp-info" maxlength="500" placeholder="e.g. does not speak French…"></textarea></label>
+    <fieldset class="before"><legend>Already done before this app</legend><div id="pp-before"></div></fieldset>
+    <p class="error" id="pp-error" hidden></p>
+    <div class="btns">
+      <button class="btn danger small" id="pp-delete" type="button">🗑 Delete participant</button>
+      <span class="spacer"></span>
+      <button class="btn line small" type="button" data-close>Cancel</button>
+      <button class="btn main small" id="pp-save" type="button">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-confirm">
+  <form method="dialog" onsubmit="return false">
+    <h3 id="cf-title"></h3>
+    <p class="sub" id="cf-text"></p>
+    <div class="btns">
+      <button class="btn line small" type="button" data-close>Cancel</button>
+      <button class="btn danger small" id="cf-ok" type="button"></button>
     </div>
   </form>
 </dialog>
@@ -525,8 +665,8 @@ const CONFIG = {
 <dialog id="dlg-copy">
   <form method="dialog">
     <h3>Copy this week</h3>
-    <p class="sub">This week's availability is copied to every following week up to the chosen date. Bookings are not copied.</p>
-    <label class="field">Until<input type="date" id="copy-until" required></label>
+    <p class="sub">All sessions of this week are copied to every following week, up to the date below. Bookings are not copied: the copies are free.</p>
+    <label class="field until">Copy until (included)<input type="date" id="copy-until" required></label>
     <div class="btns">
       <button class="btn line small" value="cancel">Cancel</button>
       <button class="btn main small" id="copy-go" type="button">Copy</button>
@@ -584,7 +724,7 @@ const CONFIG = {
       const parts = b.s ? [[+b.debut, +b.fin]] : fit(st, +b.debut, +b.fin);
       for (const [a, z] of parts) {
         const key = b.date + "_" + a;
-        if (!out.has(key)) out.set(key, { key, pid, date: b.date, start: a, end: z, booked: !!res[key], block: b });
+        if (!out.has(key)) out.set(key, { key, pid, date: b.date, start: a, end: z, booked: !!res[key], done: res[key] === "done", block: b });
       }
     }
     return { blocks, slots: [...out.values()].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start), res, st };
@@ -609,13 +749,13 @@ const CONFIG = {
     return {
       watch(path, cb) { subs.push({ path, cb }); cb(get(path) || {}); },
       unwatch(path) { for (let i = subs.length - 1; i >= 0; i--) if (subs[i].path === path) subs.splice(i, 1); },
-      set(path, val) {
+      set(path, val, quiet) {
         const ks = path.split("/"); let o = tree;
         for (const k of ks.slice(0, -1)) o = (o[k] = o[k] || {});
         if (val == null) delete o[ks.at(-1)]; else o[ks.at(-1)] = val;
-        save(); emit(); return Promise.resolve();
+        if (!quiet) { save(); emit(); } return Promise.resolve();
       },
-      update(base, obj) { for (const k in obj) this.set(base + "/" + k, obj[k]); return Promise.resolve(); },
+      update(base, obj) { for (const k in obj) this.set(base + "/" + k, obj[k], true); save(); emit(); return Promise.resolve(); },
       ensureAuth() { return Promise.resolve(); },
       login(pid) { session = pid; try { sessionStorage.setItem(K + "-s", pid); } catch (e) {} return Promise.resolve(pid); },
       logout() { session = null; try { sessionStorage.removeItem(K + "-s"); } catch (e) {} return Promise.resolve(); },
@@ -633,7 +773,8 @@ const CONFIG = {
         [1, 3].forEach((i) => add("fbi", addDays(m, i), 510, 1050));
       }
       t.public.pps.reserves = { [addDays(mon, 2) + "_540"]: true };
-      t.prive.pps = { notes: { [addDays(mon, 2) + "_540"]: "C014" } };
+      t.prive.pps = { notes: { [addDays(mon, 2) + "_540"]: "Caroline" } };
+      t.public.participants = { caroline: { name: "Caroline", sexe: "F", age: 54, created: Date.now() } };
       return t;
     }
   }
@@ -692,7 +833,7 @@ const CONFIG = {
       const li = $("legend").querySelector('[data-pid="' + p.id + '"] .name');
       if (li) li.textContent = p.nom + " · " + dureeTxt(+st.duree);
       const ch = $("filters").querySelector('[data-f="' + p.id + '"] span:last-child'); if (ch) ch.textContent = p.nom + " · " + dureeTxt(+st.duree).replace("about ", "");
-      for (const s of slots) if ((coordMode || !s.booked) && (coordMode ? s.date >= today : s.date > today) && s.date <= CONFIG.fin)
+      for (const s of slots) if ((coordMode || !s.booked) && (coordMode || s.date > today) && s.date <= CONFIG.fin)
         allSlots.push(Object.assign({}, s, { key: p.id + "|" + s.key, rk: s.key, p, dur: +st.duree }));
     }
     allSlots.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start || P.indexOf(a.p) - P.indexOf(b.p)));
@@ -703,7 +844,7 @@ const CONFIG = {
     renderList(); renderTools();
   }
 
-  const slotText = (s) => s.p.nom + " (" + dureeTxt(s.dur) + "): " + longDay(s.date) + ", " + hm(s.start) + "–" + hm(s.end);
+  const slotText = (s) => (s.booked && coordMode ? (((coordNotes[s.pid] || {})[s.rk] || "Booked") + " · ") : "") + s.p.nom + " (" + dureeTxt(s.dur) + "): " + longDay(s.date) + ", " + hm(s.start) + "–" + hm(s.end);
   let pWeek = null;
   const pFirst = mondayOf(today < CONFIG.debut ? today : CONFIG.debut), pLast = mondayOf(CONFIG.fin);
   $("p-prev").addEventListener("click", () => { if (pWeek > pFirst) { pWeek = addDays(pWeek, -7); renderList(); } });
@@ -751,7 +892,7 @@ const CONFIG = {
     for (let m = lo + 60; m < hi; m += 60) { const t = document.createElement("span"); t.style.top = y(m) + "px"; t.textContent = m / 60 + ":00"; hours.appendChild(t); }
     g.appendChild(hours);
     for (const d of days) {
-      const col = document.createElement("div"); col.className = "col" + (d <= today || d > CONFIG.fin ? " out" : ""); col.style.height = H + "px";
+      const col = document.createElement("div"); col.className = "col" + ((!coordMode && d <= today) || d > CONFIG.fin ? " out" : ""); col.style.height = H + "px";
       for (let m = lo + 60; m < hi; m += 60) { const l = document.createElement("div"); l.className = "hl"; l.style.top = y(m) + "px"; col.appendChild(l); }
       // Overlapping slots side by side
       const ds = wk.filter((s) => s.date === d).sort((a, b) => a.start - b.start || P.indexOf(a.p) - P.indexOf(b.p));
@@ -761,12 +902,14 @@ const CONFIG = {
         const lanes = [];
         for (const s of grp) { let i = lanes.findIndex((e) => e <= s.start); if (i < 0) { i = lanes.length; lanes.push(0); } lanes[i] = s.end; s._l = i; }
         for (const s of grp) {
-          const el = document.createElement("div"); el.className = "s" + (s.booked ? " booked" : "");
+          const el = document.createElement("div"); el.className = "s" + (s.booked ? " booked" : "") + (s.done ? " done" : "");
           el.style.setProperty("--c", s.p.couleur); el.style.setProperty("--l", s._l); el.style.setProperty("--k", lanes.length);
           el.style.top = (y(s.start) + 1) + "px"; el.style.height = (y(s.end) - y(s.start) - 2) + "px";
-          el.textContent = hm(s.start) + "–" + hm(s.end);
+          const who = s.booked ? ((coordNotes[s.pid] || {})[s.rk] || "").trim() : "";
+          if (s.booked) { const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = (s.done ? "✓ " : "") + (who || "Booked"); el.appendChild(nm); }
+          const tm = document.createElement("span"); tm.className = "tm"; tm.textContent = hm(s.start) + "–" + hm(s.end); el.appendChild(tm);
           const sm = document.createElement("small");
-          sm.textContent = s.booked ? ((coordNotes[s.pid] || {})[s.rk] || "Booked") + " · " + s.p.code : (coordMode ? s.p.code : s.p.nom);
+          sm.textContent = coordMode ? s.p.code + (s.booked ? (s.done ? " · done" : " · planned") : " · free") : s.p.nom;
           el.appendChild(sm);
           el.title = slotText(s); el.setAttribute("aria-label", slotText(s)); el.tabIndex = 0;
           el.addEventListener("click", () => { if (coordMode) openSlot(s); else $("p-detail").textContent = cap(slotText(s)); });
@@ -777,7 +920,7 @@ const CONFIG = {
     }
     const e = $("p-empty");
     e.hidden = wk.length > 0;
-    e.textContent = shown.length ? "No free slots this week. Use the arrows or the week strip to see other weeks." : "No slots available at the moment. Feel free to write to me directly with your availability.";
+    e.textContent = shown.length ? "No session this week. Use the arrows or the week strip to see other weeks." : "No sessions yet: each team adds its sessions in its own calendar.";
   }
 
   /* ============================== Team view ============================== */
@@ -796,7 +939,7 @@ const CONFIG = {
       pick.appendChild(b);
     }
     const cb = document.createElement("button");
-    cb.type = "button"; cb.className = "btn line"; cb.textContent = "Booking"; cb.style.setProperty("--c", "var(--gold-500)"); cb.dataset.pid = COORD;
+    cb.type = "button"; cb.className = "btn line"; cb.textContent = "Scheduling"; cb.style.setProperty("--c", "var(--gold-500)"); cb.dataset.pid = COORD;
     cb.style.gridColumn = "1 / -1"; pick.appendChild(cb);
     const markPick = () => { for (const b of pick.children) b.setAttribute("aria-pressed", String(b.dataset.pid === pickPid)); };
     pick.addEventListener("click", (e) => {
@@ -906,10 +1049,11 @@ const CONFIG = {
         const el = document.createElement("button"); el.type = "button"; el.className = "s" + (s.booked ? " booked" : "");
         el.style.top = (px(s.start) + 1) + "px"; el.style.height = (px(s.end) - px(s.start) - 2) + "px";
         if (s._k > 1) { el.style.left = "calc(4px + " + s._l + " * (100% - 8px) / " + s._k + ")"; el.style.right = "auto"; el.style.width = "calc((100% - 8px) / " + s._k + " - 3px)"; }
+        if (s.done) el.classList.add("done");
         el.textContent = hm(s.start) + "–" + hm(s.end);
-        const sm = document.createElement("small"); sm.textContent = s.booked ? "Booked" + (notes[s.key] ? " · " + notes[s.key] : "") : "Free";
+        const sm = document.createElement("small"); sm.textContent = s.booked ? (s.done ? "✓ Done" : "Booked") + (notes[s.key] ? " · " + notes[s.key] : "") : "Free";
         el.appendChild(sm);
-        el.addEventListener("click", (ev) => { ev.stopPropagation(); if (el.dataset.moved) { delete el.dataset.moved; return; } openSlot(s); });
+        el.addEventListener("click", (ev) => { ev.stopPropagation(); if (el.dataset.moved) { delete el.dataset.moved; return; } openBlock({ id: s.block.id, date: s.date, debut: s.start, fin: s.end, booked: s.booked, done: s.done, who: notes[s.key] || "" }); });
         enableMove(el, s, st);
         col.appendChild(el);
       }
@@ -928,7 +1072,7 @@ const CONFIG = {
         const [d, t] = k.split("_");
         const li = document.createElement("li"); li.textContent = cap(longDay(d)) + ", " + hm(+t) + (notes[k] ? " · " + notes[k] : "") + " ";
         const x = document.createElement("button"); x.type = "button"; x.className = "btn line small"; x.textContent = "Remove";
-        x.addEventListener("click", () => { store.set("public/" + me + "/reserves/" + k, null); store.set("prive/" + me + "/notes/" + k, null); logChange(me, "Removed booking: " + shortDay(d) + ", " + hm(+t)); });
+        x.addEventListener("click", () => { store.set("public/" + me + "/reserves/" + k, null); store.set("prive/" + me + "/notes/" + k, null); logChange(me, (notes[k] || "?") + "'s " + byId[me].code + " booking removed (" + shortDay(d) + ", " + hm(+t) + ")", "part"); });
         li.appendChild(x); ul.appendChild(li);
       }
       o.append(h, ul);
@@ -1000,10 +1144,11 @@ const CONFIG = {
     const dur = s.end - s.start, upd = {};
     upd[s.block.id] = { date, debut: start, fin: start + dur, s: true };
     store.update("public/" + me + "/plages", upd);
-    logChange(me, "Moved session: " + when(s.date, s.start, s.end) + " → " + when(date, start, start + dur) + (s.booked ? " (booked" + (notes[s.key] ? ", " + notes[s.key] : "") + ")" : ""));
+    if (s.booked) logChange(me, (notes[s.key] || "?") + "'s " + byId[me].code + " session moved: " + when(s.date, s.start, s.end) + " → " + when(date, start, start + dur), "part");
+    else logChange(me, "Moved free session: " + when(s.date, s.start, s.end) + " → " + when(date, start, start + dur));
     if (s.booked) {
-      const nk = date + "_" + start, note = notes[s.key];
-      store.set("public/" + me + "/reserves/" + s.key, null); store.set("public/" + me + "/reserves/" + nk, true);
+      const nk = date + "_" + start, note = notes[s.key], val = s.done ? "done" : true;
+      store.set("public/" + me + "/reserves/" + s.key, null); store.set("public/" + me + "/reserves/" + nk, val);
       if (note) { store.set("prive/" + me + "/notes/" + s.key, null); store.set("prive/" + me + "/notes/" + nk, note); }
     }
   }
@@ -1011,10 +1156,11 @@ const CONFIG = {
   /* ----- History of changes ----- */
   const shortDay = (d) => parse(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   const when = (d, a, z) => shortDay(d) + ", " + hm(a) + "–" + hm(z);
-  function logChange(pid, text) {
-    store.set("public/historique/" + uid(), { ts: Date.now(), by: coordMode ? "Booking" : (byId[me] ? byId[me].code : "?"), pid, text });
+  // kind: "part" = about a participant (booked, moved, done…), "cal" = calendar or settings change
+  function logChange(pid, text, kind) {
+    store.set("public/historique/" + uid(), { ts: Date.now(), by: coordMode ? "Scheduling" : (byId[me] ? byId[me].code : "?"), pid: pid || null, text, kind: kind || "cal" });
   }
-  let hist = {}, histFilter = "all", histWatching = false;
+  let hist = {}, histFilter = "part", histWatching = false;
   const SEEN = "planificateur-history-seen";
   const lastSeen = () => { try { return +localStorage.getItem(SEEN) || 0; } catch (e) { return 0; } };
   function watchHistory() {
@@ -1028,17 +1174,17 @@ const CONFIG = {
   function renderHistory() {
     const f = $("hist-filters");
     if (!f.children.length) {
-      for (const [id, label, c] of [["all", "All", "var(--ink-400)"], ...P.map((p) => [p.id, p.code, p.couleur])]) {
-        const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.dataset.f = id; b.style.setProperty("--c", c);
-        b.innerHTML = id === "all" ? "" : '<span class="dot"></span>'; b.append(label); f.appendChild(b);
+      for (const [id, label] of [["part", "Participants"], ["cal", "Calendar changes"], ["all", "All"]]) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.dataset.f = id; b.append(label); f.appendChild(b);
       }
       f.addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; histFilter = b.dataset.f; renderHistory(); });
     }
     for (const b of f.children) b.setAttribute("aria-pressed", String(b.dataset.f === histFilter));
     const seen = renderHistory.seen;
-    const items = Object.values(hist).filter((h) => histFilter === "all" || h.pid === histFilter).sort((a, b) => b.ts - a.ts);
+    const items = Object.values(hist).filter((h) => histFilter === "all" || (h.kind || "cal") === histFilter).sort((a, b) => b.ts - a.ts);
     const list = $("hist-list"); list.innerHTML = "";
-    if (!items.length) { list.innerHTML = '<div class="empty">No changes yet.</div>'; return; }
+    $("hist-clear").disabled = !Object.keys(hist).length;
+    if (!items.length) { list.innerHTML = '<div class="empty">' + (Object.keys(hist).length ? "Nothing here. Try another filter." : "No changes yet.") + '</div>'; return; }
     let day = null;
     const t0 = ymd(new Date()), t1 = addDays(t0, -1);
     for (const h of items) {
@@ -1051,7 +1197,7 @@ const CONFIG = {
       row.style.setProperty("--c", byId[h.pid] ? byId[h.pid].couleur : "var(--ink-400)");
       const tm = document.createElement("time"); tm.textContent = new Date(h.ts).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
       const by = document.createElement("b"); by.textContent = h.by;
-      const tx = document.createElement("span"); tx.className = "txt"; tx.textContent = (h.by !== (byId[h.pid] || {}).code && byId[h.pid] ? byId[h.pid].code + " · " : "") + h.text;
+      const tx = document.createElement("span"); tx.className = "txt"; tx.textContent = h.text;
       row.append(tm, by, tx);
       if (h.ts > seen) { const n = document.createElement("span"); n.className = "newtag"; n.textContent = "new"; row.appendChild(n); }
       list.appendChild(row);
@@ -1066,6 +1212,7 @@ const CONFIG = {
     updateBadge();
   }
   $("open-history").addEventListener("click", () => { location.hash = "#history"; });
+  $("hist-clear").addEventListener("click", () => confirmBox("Clear the history?", "All " + Object.keys(hist).length + " entries are deleted for everyone. Bookings and sessions are not affected.", "Clear history", () => store.set("public/historique", null)));
   $("hist-back").addEventListener("click", () => { store.logout().then(() => { coordMode = false; me = null; location.hash = "#equipe"; }); });
 
   // Every session is stored as its own item: a range is split into sessions when it is created.
@@ -1083,9 +1230,9 @@ const CONFIG = {
   // One-time clean-up: old multi-session ranges become one item per session.
   function normalise() {
     if (!me || !byId[me]) return;
-    const { blocks } = slotsOf(teamData, me), st = settingsOf(teamData, me), upd = {};
+    const { blocks } = slotsOf(teamData, me), st = settingsOf(teamData, me), upd = {}, seen = new Set();
     for (const b of blocks) {
-      if (b.s) continue;
+      if (b.s) { const sig = b.date + "_" + b.debut + "_" + b.fin; if (seen.has(sig)) upd[b.id] = null; seen.add(sig); continue; }
       upd[b.id] = null;
       for (const [a, z] of fit(st, +b.debut, +b.fin)) upd[uid()] = { date: b.date, debut: a, fin: z, s: true };
     }
@@ -1096,8 +1243,10 @@ const CONFIG = {
   let editing = null;
   function openBlock(b) {
     editing = b;
-    $("block-title").textContent = b.id ? "Change this session" : "Add availability";
-    $("block-sub").textContent = b.id ? "Change the day or times of this session." : "The times you enter are split into sessions of the task duration.";
+    $("block-title").textContent = b.id ? byId[me].code + " session · " + (b.booked ? (b.done ? "done" : "booked") : "free") : "Add availability";
+    $("block-sub").textContent = b.id ? "Change the day or times of this session, or delete it." : "The times you enter are split into sessions of the task duration.";
+    $("block-who").hidden = !b.booked;
+    $("block-who").textContent = b.booked ? "Booked for " + (b.who || "a participant") + ". Changing the times keeps the booking. To delete this session, the booking must first be cancelled in Scheduling." : "";
     $("b-date").value = b.date || week; $("b-date").min = today; $("b-date").max = CONFIG.fin;
     $("b-debut").value = toTime(+b.debut); $("b-fin").value = toTime(+b.fin);
     $("b-repeat").value = ""; $("b-repeat").max = CONFIG.fin;
@@ -1134,15 +1283,16 @@ const CONFIG = {
     for (const d of days) for (const [a, z] of parts) upd[uid()] = { date: d, debut: a, fin: z, s: true };
     store.update("public/" + me + "/plages", upd);
     if (editing.id && editing.booked) {
-      const ok = editing.date + "_" + editing.debut, nk = date + "_" + debut, note = notes[ok];
+      const ok = editing.date + "_" + editing.debut, nk = date + "_" + debut, note = notes[ok], val = editing.done ? "done" : true;
       if (ok !== nk) {
-        store.set("public/" + me + "/reserves/" + ok, null); store.set("public/" + me + "/reserves/" + nk, true);
+        store.set("public/" + me + "/reserves/" + ok, null); store.set("public/" + me + "/reserves/" + nk, val);
         if (note) { store.set("prive/" + me + "/notes/" + ok, null); store.set("prive/" + me + "/notes/" + nk, note); }
       }
     }
     const repTxt = rep ? " (every week until " + shortDay(rep) + ")" : "";
     const times = parts.map(([a, z]) => hm(a) + "–" + hm(z)).join(", ");
-    if (editing.id) logChange(me, "Changed session: " + when(editing.date, +editing.debut, +editing.fin) + " → " + shortDay(date) + ", " + times + (editing.booked ? " (booked)" : "") + repTxt);
+    if (editing.id && editing.booked) logChange(me, (editing.who || "?") + "'s " + byId[me].code + " session moved: " + when(editing.date, +editing.debut, +editing.fin) + " → " + shortDay(date) + ", " + times, "part");
+    else if (editing.id) logChange(me, "Changed free session: " + when(editing.date, +editing.debut, +editing.fin) + " → " + shortDay(date) + ", " + times + repTxt);
     else logChange(me, "Added " + (parts.length > 1 ? parts.length + " sessions: " : "session: ") + shortDay(date) + ", " + times + repTxt);
     $("dlg-block").close();
     if (mondayOf(date) !== week) { week = mondayOf(date); renderTeam(); }
@@ -1150,58 +1300,21 @@ const CONFIG = {
   $("b-delete").addEventListener("click", () => {
     if (editing && editing.id) {
       store.set("public/" + me + "/plages/" + editing.id, null);
-      logChange(me, "Removed session: " + when(editing.date, +editing.debut, +editing.fin));
+      logChange(me, "Deleted free session: " + when(editing.date, +editing.debut, +editing.fin));
     }
     $("dlg-block").close();
   });
 
-  /* ----- Slot dialog ----- */
-  let slotOpen = null;
-  const notesOf = (pid) => (coordMode ? (coordNotes[pid] || {}) : notes);
-  function openSlot(s) {
-    slotOpen = s;
-    const pid = s.pid, k = s.rk || s.key, nt = notesOf(pid);
-    $("slot-title").textContent = (s.booked ? "Booked slot" : "Free slot") + " · " + byId[pid].code;
-    $("slot-sub").textContent = cap(longDay(s.date)) + ", " + hm(s.start) + "–" + hm(s.end);
-    $("slot-note").value = nt[k] || "";
-    $("slot-toggle").textContent = s.booked ? "Free this slot" : "Book";
-    $("slot-savenote").hidden = !s.booked;
-    $("slot-edit").hidden = coordMode;
-    showOthers();
-    $("dlg-slot").showModal();
-    if (!s.booked) $("slot-note").focus();
-  }
-  // Coordination: list other sessions already booked for this name
-  function showOthers() {
-    const o = $("slot-others"), name = $("slot-note").value.trim().toLowerCase();
-    if (!coordMode || !name) { o.hidden = true; return; }
-    const list = allSlots.filter((x) => x.booked && x.key !== slotOpen.key && ((coordNotes[x.pid] || {})[x.rk] || "").trim().toLowerCase() === name);
-    o.hidden = false;
-    o.textContent = list.length ? "Already booked for this name: " + list.map((x) => x.p.code + " on " + longDay(x.date) + " at " + hm(x.start)).join("; ") + "."
-      : "No other session booked for this name.";
-    const same = list.filter((x) => x.date === slotOpen.date);
-    if (same.length >= 2) o.textContent += " Warning: this would be a 3rd session on the same day.";
-  }
-  $("slot-note").addEventListener("input", showOthers);
-  $("slot-edit").addEventListener("click", () => {
-    const s = slotOpen; $("dlg-slot").close();
-    openBlock({ id: s.block.id, date: s.date, debut: s.start, fin: s.end, booked: s.booked });
-  });
-  $("slot-toggle").addEventListener("click", () => {
-    const s = slotOpen, note = $("slot-note").value.trim(), pid = s.pid, k = s.rk || s.key;
-    const old = notesOf(pid)[k];
-    if (s.booked) { store.set("public/" + pid + "/reserves/" + k, null); store.set("prive/" + pid + "/notes/" + k, null); logChange(pid, "Freed session: " + when(s.date, s.start, s.end) + (old ? " (was " + old + ")" : "")); }
-    else { store.set("public/" + pid + "/reserves/" + k, true); store.set("prive/" + pid + "/notes/" + k, note || null); logChange(pid, "Booked session: " + when(s.date, s.start, s.end) + (note ? " for " + note : "")); }
-    $("dlg-slot").close();
-  });
-  $("slot-savenote").addEventListener("click", () => {
-    const s = slotOpen, v = $("slot-note").value.trim();
-    store.set("prive/" + s.pid + "/notes/" + (s.rk || s.key), v || null);
-    logChange(s.pid, "Changed name on session " + when(s.date, s.start, s.end) + (v ? ": " + v : ""));
-    $("dlg-slot").close();
-  });
+  /* ===================== Scheduling: participants and bookings ===================== */
+  // Participants: public/participants/<key> = { name, sexe, age, info, before: { pps: true } }
+  // Bookings: public/<pid>/reserves/<slot> = true (planned) or "done"; first name in prive/<pid>/notes/<slot>
+  const pkey = (n) => String(n || "").trim().toLowerCase().replace(/[.#$\[\]\/]/g, "").replace(/\s+/g, " ");
+  const partsData = () => pubData.participants || {};
+  const recOf = (name) => partsData()[pkey(name)];
+  const nameOf = (name) => { const r = recOf(name); return (r && r.name) || String(name || "").trim(); };
+  const closeOn = (d) => d.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => d.close()));
+  ["dlg-slot", "dlg-part", "dlg-confirm"].forEach((id) => closeOn($(id)));
 
-  /* ----- Booking tools: participant card, recruitment counter, export ----- */
   function allBookings() {
     const out = [];
     for (const p of P) {
@@ -1209,157 +1322,595 @@ const CONFIG = {
       const slots = new Map(slotsOf(pubData, p.id).slots.map((x) => [x.key, x]));
       for (const k of Object.keys(res)) {
         const [date, t] = k.split("_"), sl = slots.get(k);
-        out.push({ pid: p.id, p, date, start: +t, end: sl ? sl.end : +t + (+st.duree || 60), who: (nt[k] || "").trim() });
+        out.push({ pid: p.id, p, key: k, date, start: +t, end: sl ? sl.end : +t + (+st.duree || 60), who: (nt[k] || "").trim(), done: res[k] === "done" });
       }
     }
     return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start));
   }
-  const norm2 = (x) => x.trim().toLowerCase();
-  function byParticipant() {
+  // Everybody: participant records plus any name found on a booking.
+  function people() {
     const m = new Map();
-    for (const b of allBookings()) { if (!b.who) continue; const k = norm2(b.who); if (!m.has(k)) m.set(k, { who: b.who, list: [] }); m.get(k).list.push(b); }
+    for (const [k, r] of Object.entries(partsData())) m.set(k, { key: k, name: r.name || k, rec: r, list: [] });
+    for (const b of allBookings()) {
+      if (!b.who) continue;
+      const k = pkey(b.who);
+      if (!m.has(k)) m.set(k, { key: k, name: b.who, rec: {}, list: [], noRec: true });
+      m.get(k).list.push(b);
+    }
     return m;
   }
+  // Status of one paradigm for one person: booking (planned or done), done before the app, or nothing.
+  function pstat(person, pid) {
+    const b = person.list.find((x) => x.pid === pid);
+    if (b) return { b, done: b.done };
+    if (person.rec.before && person.rec.before[pid]) return { before: true, done: true };
+    return null;
+  }
+  const covered = (person, extra) => P.filter((p) => pstat(person, p.id) || p.id === extra).length;
+  const doneCount = (person) => P.filter((p) => { const x = pstat(person, p.id); return x && x.done; }).length;
+
+  // Problems with booking <name> on slot <s> (ignoring the slot itself).
+  function conflicts(name, s) {
+    const out = { bad: [], warn: [], info: [] };
+    const nm = name.trim(); if (!nm) return out;
+    const person = people().get(pkey(nm)) || { name: nm, rec: {}, list: [] };
+    const others = person.list.filter((b) => !(b.pid === s.pid && b.key === s.rk));
+    const disp = person.name;
+    const same = others.find((b) => b.pid === s.pid);
+    if (same) out.bad.push(disp + " already has a " + byId[s.pid].code + " session: " + when(same.date, same.start, same.end) + ". Cancel it first.");
+    if (person.rec.before && person.rec.before[s.pid]) out.bad.push(disp + " already did " + byId[s.pid].code + " before.");
+    const day = others.filter((b) => b.date === s.date);
+    for (const b of day) {
+      if (b.pid === s.pid) continue;
+      if (b.start < s.end && s.start < b.end) out.bad.push("Overlaps with " + disp + "'s " + b.p.code + " session (" + hm(b.start) + "–" + hm(b.end) + ").");
+      else { const gap = b.start >= s.end ? b.start - s.end : s.start - b.end; if (gap < 60) out.warn.push("Only " + gap + " min between this session and " + disp + "'s " + b.p.code + " session (" + hm(b.start) + "–" + hm(b.end) + ")."); }
+    }
+    if (day.length >= 2) out.bad.push("This would be " + disp + "'s 3rd session on " + shortDay(s.date) + " (maximum 2 per day).");
+    const listTxt = others.map((b) => b.p.code + ": " + when(b.date, b.start, b.end) + (b.done ? " (done)" : ""));
+    for (const p of P) if (p.id !== s.pid && person.rec.before && person.rec.before[p.id]) listTxt.push(p.code + ": done before");
+    if (listTxt.length) out.info.push(disp + "'s other sessions: " + listTxt.join(" · "));
+    else if (person.list.length || person.rec.name) out.info.push(disp + " has no other session yet.");
+    else out.info.push("New participant: " + disp + " will be added to the participant list.");
+    return out;
+  }
+  function showAlerts(box, c) {
+    box.innerHTML = "";
+    for (const [k, icon] of [["bad", "⚠ "], ["warn", "⚠ "], ["info", ""]]) {
+      if (!c[k].length) continue;
+      const d = document.createElement("div"); d.className = "alert " + k;
+      for (const t of c[k]) { const p = document.createElement("p"); p.textContent = icon + t; d.appendChild(p); }
+      box.appendChild(d);
+    }
+  }
+
+  /* ----- Slot dialog (Scheduling only) ----- */
+  let slotOpen = null, slotMode = null;
+  const whoOf = (s) => ((coordNotes[s.pid] || {})[s.rk] || "").trim();
+  function openSlot(s) {
+    slotOpen = s;
+    const dl = $("names"); dl.innerHTML = "";
+    for (const v of people().values()) { const o = document.createElement("option"); o.value = v.name; dl.appendChild(o); }
+    $("slot-sub").textContent = cap(longDay(s.date)) + ", " + hm(s.start) + "–" + hm(s.end);
+    setSlotMode(s.booked ? "booked" : "free");
+    $("dlg-slot").showModal();
+    if (!s.booked) $("slot-note").focus();
+  }
+  function setSlotMode(mode) {
+    slotMode = mode;
+    const s = slotOpen, code = byId[s.pid].code, who = whoOf(s);
+    $("slot-title").textContent = mode === "free" ? "Book a participant · " + code : (who || "Booked") + " · " + code;
+    $("slot-status").hidden = mode === "free";
+    $("slot-status").className = "pill " + (s.done ? "done" : "plan");
+    $("slot-status").textContent = s.done ? "✓ Session done" : "Planned";
+    $("slot-namebox").hidden = mode === "booked";
+    $("slot-name-label").textContent = mode === "change" ? "New participant (first name)" : "Participant first name";
+    $("slot-note").value = "";
+    $("slot-infobox").hidden = mode !== "booked";
+    if (mode === "booked") { $("slot-info-label").textContent = "Notes about " + (who || "this participant"); $("slot-info").value = (recOf(who) || {}).info || ""; }
+    $("btns-free").hidden = mode !== "free"; $("btns-booked").hidden = mode !== "booked"; $("btns-change").hidden = mode !== "change";
+    $("slot-done").textContent = s.done ? "Mark as not done" : "✓ Mark as done";
+    $("slot-alerts").innerHTML = "";
+    checkSlot();
+    if (mode === "change") $("slot-note").focus();
+  }
+  function checkSlot() {
+    if (slotMode === "booked") { $("slot-alerts").innerHTML = ""; return; }
+    const c = conflicts($("slot-note").value, slotOpen);
+    showAlerts($("slot-alerts"), c);
+    const ok = $("slot-note").value.trim() && !c.bad.length;
+    $("slot-book").disabled = !ok; $("slot-rebook").disabled = !ok;
+  }
+  $("slot-note").addEventListener("input", checkSlot);
+  $("slot-note").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); (slotMode === "change" ? $("slot-rebook") : $("slot-book")).click(); } });
+
+  function ensurePerson(name) {
+    const k = pkey(name), r = partsData()[k];
+    if (!r) store.set("public/participants/" + k, { name: name.trim(), created: Date.now() });
+    return r ? r.name : name.trim();
+  }
+  function milestone(name, before, after) {
+    if (before < P.length && after >= P.length) logChange(null, "🎉 " + name + ": all " + P.length + " sessions booked!", "part");
+  }
+  $("slot-book").addEventListener("click", () => {
+    const s = slotOpen, raw = $("slot-note").value.trim();
+    if (!raw || conflicts(raw, s).bad.length) return;
+    const name = ensurePerson(raw), person = people().get(pkey(name)) || { rec: {}, list: [] }, n0 = covered(person);
+    store.set("public/" + s.pid + "/reserves/" + s.rk, true);
+    store.set("prive/" + s.pid + "/notes/" + s.rk, name);
+    logChange(s.pid, name + " booked for " + byId[s.pid].code + ": " + when(s.date, s.start, s.end), "part");
+    milestone(name, n0, covered(person, s.pid));
+    $("dlg-slot").close();
+  });
+  $("slot-rebook").addEventListener("click", () => {
+    const s = slotOpen, raw = $("slot-note").value.trim(), old = whoOf(s);
+    if (!raw || conflicts(raw, s).bad.length) return;
+    const name = ensurePerson(raw), person = people().get(pkey(name)) || { rec: {}, list: [] }, n0 = covered(person);
+    store.set("prive/" + s.pid + "/notes/" + s.rk, name);
+    logChange(s.pid, byId[s.pid].code + " session " + when(s.date, s.start, s.end) + ": " + (old || "?") + " replaced by " + name, "part");
+    milestone(name, n0, covered(person, s.pid));
+    $("dlg-slot").close();
+  });
+  $("slot-change").addEventListener("click", () => setSlotMode("change"));
+  $("slot-back").addEventListener("click", () => setSlotMode("booked"));
+  function saveInfo(name, v) {
+    if (!name) return;
+    const k = pkey(name), r = partsData()[k] || {};
+    if ((r.info || "") === v) return;
+    if (!partsData()[k]) store.set("public/participants/" + k, { name, created: Date.now(), info: v || null });
+    else store.set("public/participants/" + k + "/info", v || null);
+    logChange(null, "Notes updated for " + nameOf(name), "part");
+  }
+  $("slot-save").addEventListener("click", () => { saveInfo(whoOf(slotOpen), $("slot-info").value.trim()); $("dlg-slot").close(); });
+  function setDone(b, done) {
+    const name = nameOf(b.who), person = people().get(pkey(b.who)), n0 = person ? doneCount(person) : 0;
+    store.set("public/" + b.pid + "/reserves/" + b.key, done ? "done" : true);
+    logChange(b.pid, done ? "✓ " + name + " did the " + b.p.code + " session (" + shortDay(b.date) + ")" : name + ": " + b.p.code + " session marked as not done", "part");
+    if (done && n0 === P.length - 1) logChange(null, "🎉 " + name + " completed all " + P.length + " sessions!", "part");
+  }
+  $("slot-done").addEventListener("click", () => {
+    const s = slotOpen; saveInfo(whoOf(s), $("slot-info").value.trim());
+    setDone({ pid: s.pid, p: byId[s.pid], key: s.rk, date: s.date, who: whoOf(s) }, !s.done);
+    $("dlg-slot").close();
+  });
+  $("slot-cancelbk").addEventListener("click", () => {
+    const s = slotOpen, who = whoOf(s);
+    confirmBox("Cancel this booking?", (who ? who + "'s " : "The ") + byId[s.pid].code + " session on " + when(s.date, s.start, s.end) + " becomes free again.", "Cancel booking", () => {
+      store.set("public/" + s.pid + "/reserves/" + s.rk, null); store.set("prive/" + s.pid + "/notes/" + s.rk, null);
+      logChange(s.pid, (who || "?") + "'s " + byId[s.pid].code + " booking cancelled (" + when(s.date, s.start, s.end) + ")", "part");
+      $("dlg-slot").close();
+    });
+  });
+  function confirmBox(title, text, ok, fn) {
+    $("cf-title").textContent = title; $("cf-text").textContent = text; $("cf-ok").textContent = ok;
+    $("cf-ok").onclick = () => { $("dlg-confirm").close(); fn(); };
+    $("dlg-confirm").showModal();
+  }
+
+  /* ----- Recruitment overview ----- */
   function checks(list) {
     const w = [], byDay = {};
-    for (const p of P) { const n = list.filter((b) => b.pid === p.id).length; if (n > 1) w.push(n + " " + p.code + " sessions booked (only one needed)."); }
     for (const b of list) (byDay[b.date] ||= []).push(b);
     for (const d in byDay) {
       const a = byDay[d].sort((x, y) => x.start - y.start);
-      if (a.length > 2) w.push(a.length + " sessions on " + shortDay(d) + " (max 2 per day).");
+      if (a.length > 2) w.push(a.length + " sessions on " + shortDay(d) + " (max 2)");
       for (let i = 1; i < a.length; i++) {
         const gap = a[i].start - a[i - 1].end;
-        if (gap < 0) w.push(a[i - 1].p.code + " and " + a[i].p.code + " overlap on " + shortDay(d) + ".");
-        else if (gap < 60) w.push("Only " + gap + " min between " + a[i - 1].p.code + " and " + a[i].p.code + " on " + shortDay(d) + " (lunch break needed).");
+        if (gap < 0) w.push(a[i - 1].p.code + " and " + a[i].p.code + " overlap on " + shortDay(d));
+        else if (gap < 60) w.push("only " + gap + " min between " + a[i - 1].p.code + " and " + a[i].p.code + " on " + shortDay(d));
       }
     }
     return w;
   }
+  /* ----- Group balance: age distributions of controls vs meditators ----- */
+  const mean = (x) => x.reduce((a, b) => a + b, 0) / x.length;
+  const sdev = (x) => { if (x.length < 2) return NaN; const m = mean(x); return Math.sqrt(x.reduce((a, b) => a + (b - m) ** 2, 0) / (x.length - 1)); };
+  const median = (x) => { const s = x.slice().sort((a, b) => a - b), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
+  function lnGamma(z) {
+    const g = [676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+    if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - lnGamma(1 - z);
+    z -= 1; let x = 0.99999999999980993; for (let i = 0; i < 8; i++) x += g[i] / (z + i + 1);
+    const t = z + 7.5; return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+  }
+  function betacf(a, b, x) {
+    let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap;
+    if (Math.abs(d) < 1e-30) d = 1e-30; d = 1 / d; let h = d;
+    for (let m = 1; m <= 300; m++) {
+      const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+      d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30; c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30; d = 1 / d; h *= d * c;
+      aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+      d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30; c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30; d = 1 / d;
+      const del = d * c; h *= del; if (Math.abs(del - 1) < 1e-12) break;
+    }
+    return h;
+  }
+  function ibeta(x, a, b) { // regularized incomplete beta I_x(a, b)
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    const bt = Math.exp(lnGamma(a + b) - lnGamma(a) - lnGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b;
+  }
+  function welchP(x, y) { // two-sided p of Welch's t-test
+    if (x.length < 2 || y.length < 2) return NaN;
+    const vx = sdev(x) ** 2 / x.length, vy = sdev(y) ** 2 / y.length, se = vx + vy;
+    if (!se) return mean(x) === mean(y) ? 1 : 0;
+    const t = (mean(x) - mean(y)) / Math.sqrt(se), df = se * se / (vx * vx / (x.length - 1) + vy * vy / (y.length - 1));
+    return ibeta(df / (df + t * t), df / 2, 0.5);
+  }
+  function leveneP(x, y) { // Brown–Forsythe (median-centred) Levene test
+    if (x.length < 2 || y.length < 2) return NaN;
+    const zx = x.map((v) => Math.abs(v - median(x))), zy = y.map((v) => Math.abs(v - median(y)));
+    const N = zx.length + zy.length, mx = mean(zx), my = mean(zy), m = (mx * zx.length + my * zy.length) / N;
+    const between = zx.length * (mx - m) ** 2 + zy.length * (my - m) ** 2;
+    const within = zx.reduce((a, v) => a + (v - mx) ** 2, 0) + zy.reduce((a, v) => a + (v - my) ** 2, 0);
+    if (!within) return between ? 0 : 1;
+    const F = (N - 2) * between / within, d2 = N - 2;
+    return ibeta(d2 / (d2 + F), d2 / 2, 0.5);
+  }
+  const B = () => Object.assign({ maxMeanDiff: 2, minP: 0.5 }, CONFIG.equilibre || {});
+  function balanceOf(ctlAges, medAges) {
+    const r = { nc: ctlAges.length, nm: medAges.length, mc: ctlAges.length ? mean(ctlAges) : NaN, mm: mean(medAges), sc: sdev(ctlAges), sm: sdev(medAges) };
+    r.diff = r.mc - r.mm; r.pMean = welchP(ctlAges, medAges); r.pVar = leveneP(ctlAges, medAges);
+    r.ok = r.nc === r.nm && Math.abs(r.diff) <= B().maxMeanDiff && r.pMean > B().minP && r.pVar > B().minP;
+    return r;
+  }
+  // Best 1-to-1 pairing in one sex: keeps age order, minimises the total age gap (optimal in 1D).
+  function pairUp(meds, ctls) {
+    const a = meds.slice().sort((x, y) => x.age - y.age), b = ctls.slice().sort((x, y) => x.age - y.age);
+    const swap = b.length > a.length, L = swap ? b : a, S = swap ? a : b, n = L.length, k = S.length;
+    const dp = [...Array(n + 1)].map(() => new Array(k + 1).fill(Infinity)); dp[0][0] = 0;
+    for (let i = 1; i <= n; i++) for (let j = 0; j <= Math.min(i, k); j++) {
+      dp[i][j] = dp[i - 1][j];
+      if (j) dp[i][j] = Math.min(dp[i][j], dp[i - 1][j - 1] + Math.abs(L[i - 1].age - S[j - 1].age));
+    }
+    const pairs = [];
+    for (let i = n, j = k; j > 0; i--) { if (dp[i][j] === dp[i - 1][j - 1] + Math.abs(L[i - 1].age - S[j - 1].age)) { pairs.push(swap ? [S[j - 1], L[i - 1]] : [L[i - 1], S[j - 1]]); j--; } }
+    return pairs; // [meditator, control]
+  }
+  function matchAll() {
+    const ctl = [...people().values()].filter((v) => (v.rec.sexe === "F" || v.rec.sexe === "M") && +v.rec.age).map((v) => ({ code: v.key, name: v.name, sexe: v.rec.sexe, age: +v.rec.age, med: null }));
+    const meds = CONFIG.meditants.map((m, i) => ({ i, sexe: m.sexe, age: +m.age, ctl: null }));
+    for (const sx of ["F", "M"]) for (const [m, c] of pairUp(meds.filter((m) => m.sexe === sx), ctl.filter((c) => c.sexe === sx))) { m.ctl = c; c.med = m; }
+    const bal = {};
+    for (const [k, f] of [["F", (x) => x.sexe === "F"], ["M", (x) => x.sexe === "M"], ["all", () => true]]) bal[k] = balanceOf(ctl.filter(f).map((c) => c.age), meds.filter(f).map((m) => m.age));
+    return { meds, ctl, bal, byKey: new Map(ctl.map((c) => [c.code, c])) };
+  }
+  const f1 = (x) => isNaN(x) ? "–" : x.toFixed(1);
+  const fp = (p) => isNaN(p) ? "–" : p < 0.001 ? "< 0.001" : p.toFixed(2);
+  function renderBalance(M) {
+    const t = $("bal-body"); t.innerHTML = "";
+    for (const [k, label] of [["F", "Women"], ["M", "Men"], ["all", "All"]]) {
+      const r = M.bal[k], tr = document.createElement("tr");
+      const okN = r.nc === r.nm, okD = Math.abs(r.diff) <= B().maxMeanDiff, okM = r.pMean > B().minP, okV = r.pVar > B().minP;
+      const ms = (m, sd) => isNaN(m) ? "–" : f1(m) + (isNaN(sd) ? "" : " ± " + f1(sd));
+      const cells = [[label], [r.nc + " / " + r.nm, okN], [ms(r.mc, r.sc)], [ms(r.mm, r.sm)], [isNaN(r.diff) ? "–" : (r.diff > 0 ? "+" : "") + f1(r.diff) + " y", okD], [fp(r.pMean), okM], [fp(r.pVar), okV]];
+      cells.forEach(([txt, ok], i) => { const td = document.createElement(i ? "td" : "th"); td.textContent = txt; if (ok !== undefined && r.nc) td.className = ok ? "good" : "bad"; tr.appendChild(td); });
+      if (k === "all") tr.className = "tot";
+      t.appendChild(tr);
+    }
+    const all = M.bal.all, v = $("bal-verdict");
+    v.className = "alert " + (all.nc === 0 ? "info" : M.bal.F.ok && M.bal.M.ok && all.ok ? "good" : "warn");
+    v.textContent = all.nc === 0 ? "No control with sex and age yet." : M.bal.F.ok && M.bal.M.ok && all.ok ? "✓ Groups balanced: same numbers, mean ages within ± " + B().maxMeanDiff + " y, no difference in means or variances (p > " + B().minP + ")."
+      : "Not balanced yet. Target: same numbers of women and men, mean age difference within ± " + B().maxMeanDiff + " y, and p > " + B().minP + " for means and variances. p-values are only meaningful once the groups are nearly complete.";
+  }
+  // Would this candidate help? Compares the balance with and without them.
+  function testCandidate() {
+    const sx = $("cand-sex").value, age = +$("cand-age").value, out = $("cand-out");
+    if (!sx || !age) { out.hidden = true; return; }
+    out.hidden = false;
+    const M = matchAll(), free = M.meds.filter((m) => m.sexe === sx && !m.ctl).map((m) => m.age).sort((a, b) => a - b);
+    const near = free.length ? free.reduce((a, b) => Math.abs(b - age) < Math.abs(a - age) ? b : a) : null;
+    const cs = M.ctl.filter((c) => c.sexe === sx).map((c) => c.age), ms = M.meds.filter((m) => m.sexe === sx).map((m) => m.age);
+    const before = balanceOf(cs, ms), after = balanceOf(cs.concat(age), ms), W = sx === "F" ? "women" : "men";
+    const lines = [];
+    let cls;
+    if (near == null) { cls = "bad"; lines.push("✕ No " + W.slice(0, -2) + "an still needed: all " + ms.length + " meditator " + W + " already have a control."); }
+    else {
+      const gap = Math.abs(near - age);
+      cls = gap <= 3 ? "good" : gap <= 6 ? "warn" : "bad";
+      lines.push((cls === "good" ? "✓ Good fit" : cls === "warn" ? "~ Acceptable" : "✕ Far from the ages still needed") + ": closest age still needed for " + W + " is " + near + " y (" + (age - near > 0 ? "+" : "") + (age - near) + ").");
+      lines.push("Mean age difference for " + W + ": " + (isNaN(before.diff) ? "–" : (before.diff > 0 ? "+" : "") + f1(before.diff)) + " → " + (after.diff > 0 ? "+" : "") + f1(after.diff) + " y (" + after.nc + "/" + after.nm + " " + W + ").");
+    }
+    out.className = "alert " + cls; out.innerHTML = "";
+    for (const l of lines) { const p = document.createElement("p"); p.textContent = l; out.appendChild(p); }
+  }
+  $("cand-sex").addEventListener("change", testCandidate); $("cand-age").addEventListener("input", testCandidate);
   function renderTools() {
     if (!coordMode) return;
-    const m = byParticipant(); let full = 0, part = 0;
-    for (const v of m.values()) { const n = new Set(v.list.map((b) => b.pid)).size; if (n >= P.length) full++; else part++; }
-    const nb = allBookings().length;
-    const ctl = Object.keys(pubData.controles || {}), toCall = ctl.filter((c) => !m.has(norm2(c))).length;
-    const miss = matchAll().meds.filter((x) => !x.ctl).length;
+    // Old "controls" list (code, sex, age) becomes participants.
+    if (pubData.controles) {
+      for (const [code, c] of Object.entries(pubData.controles)) if (!partsData()[pkey(code)]) store.set("public/participants/" + pkey(code), { name: code, sexe: c.sexe || null, age: +c.age || null, created: Date.now() });
+      store.set("public/controles", null);
+    }
+    const pm = people();
+    const all = allBookings();
+    const planned = all.filter((b) => !b.done).length;
+    let doneN = all.filter((b) => b.done).length, full = 0, missingInfo = 0;
+    for (const v of pm.values()) {
+      for (const p of P) if (!v.list.some((b) => b.pid === p.id) && v.rec.before && v.rec.before[p.id]) doneN++;
+      if (doneCount(v) === P.length) full++;
+      if (!v.rec.sexe || !+v.rec.age) missingInfo++;
+    }
+    const M = matchAll(), miss = M.meds.filter((x) => !x.ctl).length;
     $("stats").innerHTML = "";
-    for (const [n, l] of [[full, "complete (3/3)"], [part, "in progress"], [toCall, "to call (no session yet)"], [miss, "still to recruit"]]) {
-      const d = document.createElement("div"); d.className = "stat"; d.innerHTML = "<b></b><span></span>"; d.firstChild.textContent = n; d.lastChild.textContent = l; $("stats").appendChild(d);
+    for (const [n, l, warn] of [[pm.size, "participants"], [planned, "sessions planned"], [doneN, "sessions done"], [full, "completed all 3"], [miss, "still to recruit"], [missingInfo, "sex / age to fill in", true]]) {
+      if (warn && !n) continue;
+      const d = document.createElement("div"); d.className = "stat" + (warn ? " alert-stat" : ""); d.innerHTML = "<b></b><span></span>"; d.firstChild.textContent = n; d.lastChild.textContent = l; $("stats").appendChild(d);
     }
-    renderCard(); renderMatching();
+    $("coord-tabs").querySelector('[data-tab="rec"]').innerHTML = 'Recruitment overview <span class="count"></span>';
+    $("coord-tabs").querySelector('[data-tab="rec"] .count').textContent = "· " + full + " completed · " + miss + " still to recruit";
+    renderPeople(pm, M); renderMatching(M); renderBalance(M); testCandidate();
   }
-  function renderCard() {
-    const q = norm2($("find").value), c = $("pcard");
-    if (!q) { c.hidden = true; return; }
-    c.hidden = false; c.innerHTML = "";
-    const v = byParticipant().get(q), list = v ? v.list : [];
-    const h = document.createElement("h4"); h.textContent = (v ? v.who : $("find").value.trim()) + " · " + new Set(list.map((b) => b.pid)).size + "/" + P.length + " sessions booked"; c.appendChild(h);
-    const ul = document.createElement("ul");
-    for (const p of P) {
-      const mine = list.filter((b) => b.pid === p.id);
-      if (!mine.length) { const li = document.createElement("li"); li.className = "missing"; li.style.setProperty("--c", p.couleur); li.textContent = p.code + ": not booked yet"; ul.appendChild(li); }
-      for (const b of mine) { const li = document.createElement("li"); li.style.setProperty("--c", p.couleur); li.textContent = p.code + ": " + when(b.date, b.start, b.end); ul.appendChild(li); }
-    }
-    c.appendChild(ul);
-    const w = checks(list);
-    for (const t of w) { const pw = document.createElement("p"); pw.className = "warn"; pw.textContent = "⚠ " + t; c.appendChild(pw); }
-    if (!w.length && new Set(list.map((b) => b.pid)).size === P.length) { const ok = document.createElement("p"); ok.className = "ok"; ok.textContent = "✓ All 3 sessions booked, no conflict."; c.appendChild(ok); }
-  }
-  $("find").addEventListener("input", renderCard);
-
-  /* ----- Matching controls with meditators (same sex, age within tolerance) ----- */
-  const tolerance = () => { const t = pubData.appariement && pubData.appariement.tolerance; return t == null ? CONFIG.toleranceAge : +t; };
-  function matchAll() {
-    const tol = tolerance();
-    const ctl = Object.entries(pubData.controles || {}).map(([code, c]) => ({ code, sexe: c.sexe, age: +c.age }));
-    const meds = CONFIG.meditants.map((m, i) => ({ i, sexe: m.sexe, age: +m.age, ctl: null }));
-    const used = new Set();
-    // Maximum matching: meditators by upper bound, each takes the youngest compatible free control.
-    for (const m of meds.slice().sort((a, b) => a.age - b.age)) {
-      const c = ctl.filter((c) => !used.has(c.code) && c.sexe === m.sexe && Math.abs(c.age - m.age) <= tol).sort((a, b) => a.age - b.age)[0];
-      if (c) { used.add(c.code); m.ctl = c.code; c.med = m; }
-    }
-    // Then move each control to a closer free meditator when possible (same count, closer ages).
-    for (let changed = true, k = 0; changed && k < 50; k++) {
-      changed = false;
-      for (const c of ctl) {
-        if (!c.med) continue;
-        const better = meds.filter((m) => !m.ctl && m.sexe === c.sexe && Math.abs(m.age - c.age) < Math.abs(c.med.age - c.age))
-          .sort((x, y) => Math.abs(x.age - c.age) - Math.abs(y.age - c.age))[0];
-        if (better) { c.med.ctl = null; better.ctl = c.code; c.med = better; changed = true; }
+  function renderPeople(pm, M) {
+    const body = $("ptab-body"); body.innerHTML = "";
+    document.querySelectorAll("table.ptab th.pc").forEach((th) => th.style.setProperty("--c", byId[th.dataset.pid].couleur));
+    const list = [...pm.values()].sort((a, b) => a.name.localeCompare(b.name, "fr", { sensitivity: "base" }));
+    if (!list.length) { body.innerHTML = '<tr><td colspan="8" style="color:var(--ink-400)">No participant yet. Book someone in the calendar, or add a participant above.</td></tr>'; return; }
+    for (const v of list) {
+      const tr = document.createElement("tr");
+      // Name (opens the participant card) + warnings
+      const tdn = document.createElement("td"); tdn.className = "nm";
+      const nb = document.createElement("button"); nb.type = "button"; nb.textContent = v.name; nb.title = "Edit notes, rename, done before…";
+      nb.addEventListener("click", () => openPerson(v.key)); tdn.appendChild(nb);
+      for (const t of checks(v.list)) { const w = document.createElement("div"); w.className = "w"; w.textContent = "⚠ " + t; tdn.appendChild(w); }
+      tr.appendChild(tdn);
+      // Sex, age: filled in directly in the table
+      const tds = document.createElement("td"), sel = document.createElement("select");
+      sel.innerHTML = '<option value="">–</option><option value="F">F</option><option value="M">M</option>'; sel.value = v.rec.sexe || ""; sel.setAttribute("aria-label", "Sex of " + v.name);
+      if (!sel.value) sel.classList.add("tofill");
+      sel.addEventListener("change", () => { store.set("public/participants/" + v.key + "/sexe", sel.value || null); if (!v.rec.name) store.set("public/participants/" + v.key + "/name", v.name); logChange(null, v.name + ": sex set to " + (sel.value || "–"), "part"); });
+      tds.appendChild(sel); tr.appendChild(tds);
+      const tda = document.createElement("td"), age = document.createElement("input"); age.type = "number"; age.min = 18; age.max = 99; age.value = v.rec.age || ""; age.setAttribute("aria-label", "Age of " + v.name);
+      if (!age.value) age.classList.add("tofill");
+      age.addEventListener("change", () => { const a = +age.value || null; store.set("public/participants/" + v.key + "/age", a); if (!v.rec.name) store.set("public/participants/" + v.key + "/name", v.name); logChange(null, v.name + ": age set to " + (a || "–"), "part"); });
+      tda.appendChild(age); tr.appendChild(tda);
+      // Matched meditator
+      const tdm = document.createElement("td"), c = M.byKey.get(v.key);
+      tdm.textContent = !c ? "fill in sex and age" : c.med ? (c.med.sexe === "F" ? "woman" : "man") + ", " + c.med.age + " y (" + (c.age - c.med.age > 0 ? "+" : "") + (c.age - c.med.age) + ")" : "extra (more " + (c.sexe === "F" ? "women" : "men") + " than meditators)";
+      tdm.style.color = c && c.med ? "" : (c ? "#b45309" : "var(--ink-400)");
+      tr.appendChild(tdm);
+      // One column per paradigm: planned / done, with a "done" tick box
+      for (const p of P) {
+        const td = document.createElement("td"), x = pstat(v, p.id); td.className = "st";
+        if (!x) { td.classList.add("none"); td.textContent = "—"; }
+        else if (x.before) { td.classList.add("done"); td.textContent = "✓ done before"; }
+        else {
+          if (x.done) td.classList.add("done");
+          td.append((x.done ? "✓ " : "") + shortDay(x.b.date));
+          const sm = document.createElement("small"); sm.textContent = hm(x.b.start) + "–" + hm(x.b.end) + (x.done ? "" : " · planned"); td.appendChild(sm);
+          const lb = document.createElement("label"), cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = x.done;
+          cb.addEventListener("change", () => setDone(x.b, cb.checked));
+          lb.append(cb, "done"); td.appendChild(lb);
+        }
+        tr.appendChild(td);
       }
+      const tdi = document.createElement("td"); tdi.className = "info"; tdi.textContent = v.rec.info || ""; tr.appendChild(tdi);
+      body.appendChild(tr);
     }
-    return { meds, ctl, tol };
   }
-  function renderMatching() {
-    if (!coordMode) return;
-    const { meds, ctl, tol } = matchAll();
-    if (document.activeElement !== $("tol")) $("tol").value = tol;
-    const miss = meds.filter((m) => !m.ctl);
-    const nF = miss.filter((m) => m.sexe === "F").length, nM = miss.length - nF;
-    $("msum").textContent = "· still missing " + nM + " men and " + nF + " women";
-    const box = $("missing"); box.innerHTML = "";
-    if (!miss.length) box.innerHTML = '<p class="ok">✓ Every meditator has a matched control.</p>';
-    for (const [sx, label] of [["M", "Men"], ["F", "Women"]]) {
+  function renderMatching(M) {
+    const { meds } = M;
+    $("meds-title").textContent = "Meditators (" + meds.length + ", " + meds.filter((m) => m.ctl).length + " paired)";
+    const mb = $("meds"); mb.innerHTML = "";
+    for (const [sx, label] of [["F", "Women"], ["M", "Men"]]) {
+      const l = meds.filter((m) => m.sexe === sx).sort((a, b) => a.age - b.age);
+      const g = document.createElement("div"); g.className = "mgroup";
+      const b = document.createElement("b"); b.textContent = label + " (" + l.length + ")"; g.appendChild(b);
+      for (const m of l) {
+        const c = document.createElement("span"); c.className = "mchip" + (m.ctl ? " on" : "");
+        c.innerHTML = '<span class="mdot' + (m.ctl ? " on" : "") + '"></span>'; c.append(m.age + " y" + (m.ctl ? " · " + m.ctl.name : ""));
+        c.title = m.ctl ? "Paired with " + m.ctl.name + " (" + m.ctl.age + " y)" : "No control yet";
+        g.appendChild(c);
+      }
+      mb.appendChild(g);
+    }
+    const miss = meds.filter((m) => !m.ctl), box = $("missing"); box.innerHTML = "";
+    if (!miss.length) box.innerHTML = '<p class="ok">✓ Every meditator has a control.</p>';
+    for (const [sx, label] of [["F", "Women"], ["M", "Men"]]) {
       const l = miss.filter((m) => m.sexe === sx).sort((a, b) => a.age - b.age);
       if (!l.length) continue;
       const g = document.createElement("div"); g.className = "mgroup";
       const b = document.createElement("b"); b.textContent = label + " (" + l.length + ")"; g.appendChild(b);
-      for (const m of l) { const c = document.createElement("span"); c.className = "mchip"; c.textContent = (m.age - tol) + "–" + (m.age + tol) + " y"; c.title = "Meditator aged " + m.age; g.appendChild(c); }
+      for (const m of l) { const c = document.createElement("span"); c.className = "mchip"; c.textContent = m.age + " y"; g.appendChild(c); }
       box.appendChild(g);
     }
-    const pm = byParticipant(), body = $("ctl-body"); body.innerHTML = "";
-    for (const c of ctl.sort((a, b) => a.code.localeCompare(b.code, "en", { numeric: true }))) {
-      const tr = document.createElement("tr");
-      const v = pm.get(norm2(c.code)), n = v ? new Set(v.list.map((b) => b.pid)).size : 0;
-      const cells = [c.code, c.sexe, c.age, c.med ? (c.med.sexe === "F" ? "woman" : "man") + " aged " + c.med.age : "no match (outside ± " + tol + " y or already covered)", n + "/" + P.length];
-      cells.forEach((t, i) => { const td = document.createElement("td"); td.textContent = t; if (i === 3 && !c.med) td.className = "nomatch"; tr.appendChild(td); });
-      const td = document.createElement("td"); const x = document.createElement("button"); x.type = "button"; x.title = "Remove"; x.textContent = "✕";
-      x.addEventListener("click", () => { store.set("public/controles/" + c.code, null); logChange(null, "Removed control " + c.code); });
-      td.appendChild(x); tr.appendChild(td); body.appendChild(tr);
-    }
-    if (!ctl.length) body.innerHTML = '<tr><td colspan="6" style="color:var(--ink-400)">No control added yet.</td></tr>';
   }
-  $("ctl-form").addEventListener("submit", (e) => {
+  $("add-part").addEventListener("submit", (e) => {
     e.preventDefault();
-    const code = $("ctl-code").value.trim().replace(/[.#$\[\]\/]/g, ""), sexe = $("ctl-sex").value, age = +$("ctl-age").value;
-    if (!code || !sexe || !age) return;
-    store.set("public/controles/" + code, { sexe, age });
-    logChange(null, "Added control " + code + " (" + sexe + ", " + age + ")");
-    $("ctl-code").value = ""; $("ctl-age").value = ""; $("ctl-sex").value = ""; $("ctl-code").focus();
-  });
-  $("tol").addEventListener("change", () => { const t = Math.max(0, +$("tol").value || 0); store.set("public/appariement/tolerance", t); logChange(null, "Age tolerance set to ± " + t + " years"); });
-  $("export").addEventListener("click", () => {
-    const m = byParticipant(), sep = ";";
-    const q = (x) => '"' + String(x).replace(/"/g, '""') + '"';
-    const fr = (d) => d.split("-").reverse().join("/");
-    const rows = [["Participant", "PPS date", "PPS time", "CFS date", "CFS time", "FBI date", "FBI time", "Sessions booked", "Warnings"]];
-    for (const v of [...m.values()].sort((a, b) => a.who.localeCompare(b.who, "en", { numeric: true }))) {
-      const r = [v.who];
-      for (const p of P) { const b = v.list.find((x) => x.pid === p.id); r.push(b ? fr(b.date) : "", b ? hm(b.start) + "-" + hm(b.end) : ""); }
-      r.push(new Set(v.list.map((b) => b.pid)).size + "/" + P.length, checks(v.list).join(" "));
-      rows.push(r);
-    }
-    rows.push([]); rows.push(["All booked sessions"]); rows.push(["Date", "Start", "End", "Paradigm", "Participant"]);
-    for (const b of allBookings()) rows.push([fr(b.date), hm(b.start), hm(b.end), b.p.code, b.who]);
-    const csv = "\ufeff" + rows.map((r) => r.map(q).join(sep)).join("\r\n");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    a.download = "bookings-" + ymd(new Date()) + ".csv"; document.body.appendChild(a); a.click(); a.remove();
-    logChange(null, "Exported the bookings");
+    const raw = $("ap-name").value.trim(); if (!pkey(raw)) return;
+    if (people().has(pkey(raw))) { openPerson(pkey(raw)); $("ap-name").value = ""; return; }
+    store.set("public/participants/" + pkey(raw), { name: raw, created: Date.now() });
+    logChange(null, "Participant added: " + raw, "part");
+    $("ap-name").value = "";
+    openPerson(pkey(raw), raw);
   });
 
-  /* ----- Coordination: all 3 paradigms, booking by first name ----- */
-  let coordWatching = false;
+  /* ----- Participant card: rename, notes, done before, delete ----- */
+  let personOpen = null;
+  function openPerson(key, fallbackName) {
+    const v = people().get(key) || { key, name: fallbackName || key, rec: {}, list: [] };
+    personOpen = v;
+    $("pp-name").value = v.name; $("pp-sex").value = v.rec.sexe || ""; $("pp-age").value = v.rec.age || ""; $("pp-info").value = v.rec.info || "";
+    const bx = $("pp-before"); bx.innerHTML = "";
+    for (const p of P) {
+      const booked = v.list.some((b) => b.pid === p.id);
+      const lb = document.createElement("label"), cb = document.createElement("input"); cb.type = "checkbox"; cb.dataset.pid = p.id;
+      cb.checked = !!(v.rec.before && v.rec.before[p.id]); cb.disabled = booked;
+      lb.append(cb, p.code + (booked ? " (booked in the app)" : "")); bx.appendChild(lb);
+    }
+    $("pp-error").hidden = true;
+    $("dlg-part").showModal();
+  }
+  $("pp-save").addEventListener("click", () => {
+    const v = personOpen, nn = $("pp-name").value.trim(), nk = pkey(nn);
+    const err = (t) => { $("pp-error").textContent = t; $("pp-error").hidden = false; };
+    if (!nk) return err("Enter a first name.");
+    if (nk !== v.key && people().has(nk)) return err("There is already a participant called " + people().get(nk).name + ". Add an initial to tell them apart (e.g. Marie L.).");
+    const before = {}; $("pp-before").querySelectorAll("input").forEach((cb) => { if (cb.checked && !cb.disabled) before[cb.dataset.pid] = true; });
+    const rec = Object.assign({}, v.rec, { name: nn, sexe: $("pp-sex").value || null, age: +$("pp-age").value || null, info: $("pp-info").value.trim() || null, before: Object.keys(before).length ? before : null });
+    const oldBefore = Object.keys(v.rec.before || {}).filter((k) => v.rec.before[k]).sort().join(","), newBefore = Object.keys(before).sort().join(",");
+    if (nk !== v.key) {
+      store.set("public/participants/" + v.key, null);
+      for (const b of v.list) store.set("prive/" + b.pid + "/notes/" + b.key, nn);
+      logChange(null, v.name + " renamed to " + nn, "part");
+    }
+    store.set("public/participants/" + nk, rec);
+    if (oldBefore !== newBefore) logChange(null, nn + ": done before the app = " + (newBefore ? newBefore.split(",").map((x) => byId[x].code).join(", ") : "none"), "part");
+    else if (nk === v.key) logChange(null, "Participant card updated: " + nn, "part");
+    $("dlg-part").close();
+  });
+  $("pp-delete").addEventListener("click", () => {
+    const v = personOpen;
+    if (v.list.length) { $("pp-error").textContent = v.name + " still has " + v.list.length + " booked session(s). Cancel them in the calendar first."; $("pp-error").hidden = false; return; }
+    confirmBox("Delete " + v.name + "?", v.name + " is removed from the participant list.", "Delete participant", () => {
+      store.set("public/participants/" + v.key, null); logChange(null, "Participant deleted: " + v.name, "part"); $("dlg-part").close();
+    });
+  });
+
+  /* ----- Export to Excel (.xlsx): Participants, one tab per paradigm, one tab per participant, all linked ----- */
+  function loadExcel() {
+    if (window.ExcelJS) return Promise.resolve();
+    const urls = ["https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js", "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"];
+    return new Promise((ok, ko) => {
+      const tryi = (i) => {
+        if (i >= urls.length) return ko(new Error("load"));
+        const sc = document.createElement("script"); sc.src = urls[i]; sc.onload = () => ok(); sc.onerror = () => { sc.remove(); tryi(i + 1); };
+        document.head.appendChild(sc);
+      };
+      tryi(0);
+    });
+  }
+  $("export").addEventListener("click", () => {
+    const btn = $("export"), label = btn.textContent; btn.disabled = true; btn.textContent = "Preparing…";
+    loadExcel().then(buildWorkbook).then((buf) => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+      a.download = "recruitment-" + ymd(new Date()) + ".xlsx"; document.body.appendChild(a); a.click(); a.remove();
+    }).catch((e) => { console.error(e); alertBox("The Excel file could not be created. Check your internet connection and try again."); })
+      .finally(() => { btn.disabled = false; btn.textContent = label; });
+  });
+  function alertBox(t) { $("cf-title").textContent = "Export"; $("cf-text").textContent = t; $("cf-ok").textContent = "OK"; $("cf-ok").onclick = () => $("dlg-confirm").close(); $("dlg-confirm").showModal(); }
+  function buildWorkbook() {
+    const wb = new ExcelJS.Workbook(), M = matchAll();
+    const list = [...people().values()].sort((a, b) => a.name.localeCompare(b.name, "fr", { sensitivity: "base" }));
+    const xd = (d) => { const [y, m, dd] = d.split("-").map(Number); return new Date(Date.UTC(y, m - 1, dd)); };
+    const status = (x) => !x ? "" : x.before ? "Done before" : x.done ? "Done" : "Planned";
+    const bold = (row) => { row.font = { bold: true }; row.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F1EF" } }; };
+    // Unique, valid tab names
+    const used = new Set(["read me", "participants", "meditators", ...P.map((p) => p.code.toLowerCase())]);
+    const tab = new Map();
+    for (const v of list) {
+      let n = v.name.replace(/[\[\]:*?\/\\']/g, "").trim().slice(0, 28) || "Participant", t = n, i = 2;
+      while (used.has(t.toLowerCase())) t = n + " " + i++;
+      used.add(t.toLowerCase()); tab.set(v.key, t);
+    }
+    const link = (t) => "#'" + t + "'!A1";
+
+    const rm = wb.addWorksheet("Read me");
+    rm.getColumn(1).width = 110;
+    ["Control study · recruitment export from the slot scheduler (" + ymd(new Date()) + ")", "",
+      "Participants: one row per participant. Click a first name to open their tab.",
+      "PPS, CFS, FBI: every session of that paradigm, with status (Planned, Done, Done before).",
+      "One tab per participant: their details and 3 sessions. Sex, age, notes and sessions come from the Participants tab (formulas).",
+      "Meditators: the 29 meditators (sex and age) and the control paired with each one. Balance: age mean, SD and p-values for controls vs meditators.",
+      "Info: free column for your own notes. Contact details (surname, email, phone, ID) stay in the tracking spreadsheet on the sDrive."
+    ].forEach((t, i) => { rm.getCell(i + 1, 1).value = t; if (!i) rm.getCell(1, 1).font = { bold: true, size: 14 }; });
+
+    // Participants
+    const ws = wb.addWorksheet("Participants", { views: [{ state: "frozen", ySplit: 1, xSplit: 1 }] });
+    const head = ["First name", "Sex", "Age", "Matched meditator"];
+    for (const p of P) head.push(p.code + " date", p.code + " time", p.code + " status");
+    head.push("Sessions done", "Notes", "Info");
+    ws.addRow(head); bold(ws.getRow(1));
+    ws.columns.forEach((c, i) => { c.width = i === 0 ? 18 : i < 3 ? 7 : i === 3 ? 18 : i >= head.length - 2 ? 40 : 13; });
+    const rowOf = new Map();
+    list.forEach((v, idx) => {
+      const r = idx + 2, c = M.byKey.get(v.key);
+      const vals = [{ text: v.name, hyperlink: link(tab.get(v.key)) }, v.rec.sexe || "", +v.rec.age || "", c && c.med ? (c.med.sexe === "F" ? "Woman" : "Man") + ", " + c.med.age + " y" : ""];
+      for (const p of P) { const x = pstat(v, p.id); vals.push(x && x.b ? xd(x.b.date) : "", x && x.b ? hm(x.b.start) + "–" + hm(x.b.end) : "", status(x)); }
+      const sc = P.map((_, i) => String.fromCharCode(65 + 4 + i * 3 + 2) + r);
+      vals.push({ formula: sc.map((a) => 'COUNTIF(' + a + ',"Done*")').join("+"), result: doneCount(v) }, v.rec.info || "", "");
+      ws.addRow(vals); rowOf.set(v.key, r);
+      ws.getCell(r, 1).font = { color: { argb: "FF1D4ED8" }, underline: true };
+      P.forEach((_, i) => { ws.getCell(r, 5 + i * 3).numFmt = "dd/mm/yyyy"; });
+    });
+    ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: head.length } };
+
+    // One tab per paradigm
+    for (const p of P) {
+      const sh = wb.addWorksheet(p.code, { views: [{ state: "frozen", ySplit: 1 }] });
+      sh.addRow(["Date", "Start", "End", "Participant", "Status", "Notes"]); bold(sh.getRow(1));
+      [12, 8, 8, 18, 13, 50].forEach((w, i) => { sh.getColumn(i + 1).width = w; });
+      const rows = [];
+      for (const v of list) { const x = pstat(v, p.id); if (x) rows.push({ v, x }); }
+      rows.sort((a, b) => (a.x.b ? a.x.b.date + pad(a.x.b.start) : "0") < (b.x.b ? b.x.b.date + pad(b.x.b.start) : "0") ? -1 : 1);
+      for (const { v, x } of rows) {
+        const r = sh.addRow([x.b ? xd(x.b.date) : "", x.b ? hm(x.b.start) : "", x.b ? hm(x.b.end) : "", { text: v.name, hyperlink: link(tab.get(v.key)) }, status(x), v.rec.info || ""]);
+        r.getCell(1).numFmt = "dd/mm/yyyy"; r.getCell(4).font = { color: { argb: "FF1D4ED8" }, underline: true };
+      }
+    }
+
+    // One tab per participant, linked to the Participants tab
+    for (const v of list) {
+      const sh = wb.addWorksheet(tab.get(v.key)), r = rowOf.get(v.key), ref = (col) => "Participants!" + col + r;
+      sh.getColumn(1).width = 20; sh.getColumn(2).width = 16; sh.getColumn(3).width = 14; sh.getColumn(4).width = 14;
+      sh.getCell("A1").value = { text: "← Participants", hyperlink: "#'Participants'!A" + r }; sh.getCell("A1").font = { color: { argb: "FF1D4ED8" }, underline: true };
+      sh.getCell("A3").value = v.name; sh.getCell("A3").font = { bold: true, size: 16 };
+      const c = M.byKey.get(v.key);
+      [["Sex", "B", v.rec.sexe || ""], ["Age", "C", +v.rec.age || ""], ["Paired meditator", "D", c && c.med ? (c.med.sexe === "F" ? "Woman" : "Man") + ", " + c.med.age + " y" : ""]].forEach(([l, col, res], i) => {
+        sh.getCell(5 + i, 1).value = l; sh.getCell(5 + i, 1).font = { bold: true };
+        sh.getCell(5 + i, 2).value = { formula: 'IF(' + ref(col) + '="","",' + ref(col) + ')', result: res };
+      });
+      sh.addRow([]); const hr = sh.getRow(9); hr.values = ["Session", "Date", "Time", "Status"]; bold(hr);
+      P.forEach((p, i) => {
+        const x = pstat(v, p.id), col = (k) => String.fromCharCode(65 + 4 + i * 3 + k), row = sh.getRow(10 + i);
+        row.getCell(1).value = { text: p.code, hyperlink: link(p.code) };
+        row.getCell(2).value = { formula: 'IF(' + ref(col(0)) + '="","",' + ref(col(0)) + ')', result: x && x.b ? xd(x.b.date) : "" }; row.getCell(2).numFmt = "dd/mm/yyyy";
+        row.getCell(3).value = { formula: 'IF(' + ref(col(1)) + '="","",' + ref(col(1)) + ')', result: x && x.b ? hm(x.b.start) + "–" + hm(x.b.end) : "" };
+        row.getCell(4).value = { formula: 'IF(' + ref(col(2)) + '="","Not booked",' + ref(col(2)) + ')', result: status(x) || "Not booked" };
+      });
+      sh.getCell("A14").value = "Notes"; sh.getCell("A14").font = { bold: true };
+      const nc = String.fromCharCode(65 + 4 + P.length * 3 + 1);
+      sh.getCell("B14").value = { formula: 'IF(' + ref(nc) + '="","",' + ref(nc) + ')', result: v.rec.info || "" };
+      sh.getCell("A15").value = "Info"; sh.getCell("A15").font = { bold: true };
+      sh.getCell("B15").value = { formula: 'IF(' + ref(String.fromCharCode(nc.charCodeAt(0) + 1)) + '="","",' + ref(String.fromCharCode(nc.charCodeAt(0) + 1)) + ')', result: "" };
+    }
+
+    // Meditators
+    const md = wb.addWorksheet("Meditators", { views: [{ state: "frozen", ySplit: 1 }] });
+    md.addRow(["Sex", "Age", "Matched control", "Control age"]); bold(md.getRow(1));
+    [8, 8, 20, 12].forEach((w, i) => { md.getColumn(i + 1).width = w; });
+    for (const m of M.meds.slice().sort((a, b) => a.sexe.localeCompare(b.sexe) || a.age - b.age)) {
+      const r = md.addRow([m.sexe, m.age, m.ctl ? { text: m.ctl.name, hyperlink: link(tab.get(m.ctl.code)) } : "", m.ctl ? m.ctl.age : ""]);
+      if (m.ctl) r.getCell(3).font = { color: { argb: "FF1D4ED8" }, underline: true };
+    }
+    // Group balance
+    const bs = wb.addWorksheet("Balance");
+    bs.addRow(["Group", "Controls", "Meditators", "Controls mean age", "Controls SD", "Meditators mean age", "Meditators SD", "Difference of means", "p means (Welch t)", "p variances (Levene, median)"]); bold(bs.getRow(1));
+    bs.columns.forEach((c, i) => { c.width = i ? 16 : 10; });
+    const rnd = (v, d) => isNaN(v) ? "" : +v.toFixed(d);
+    for (const [k, l] of [["F", "Women"], ["M", "Men"], ["all", "All"]]) { const r = M.bal[k]; bs.addRow([l, r.nc, r.nm, rnd(r.mc, 1), rnd(r.sc, 1), rnd(r.mm, 1), rnd(r.sm, 1), rnd(r.diff, 1), rnd(r.pMean, 3), rnd(r.pVar, 3)]); }
+    bs.addRow([]); bs.addRow(["Target: same numbers, |difference of means| ≤ " + B().maxMeanDiff + " y, p > " + B().minP + " for means and variances."]);
+    wb.views = [{ activeTab: 1 }];
+    logChange(null, "Exported the recruitment file to Excel", "cal");
+    return wb.xlsx.writeBuffer();
+  }
+
+  /* ----- Scheduling: all 3 paradigms, booking by first name ----- */
+  let coordWatching = false, coordTab = "cal";
   function startCoord() {
     coordMode = true;
-    if (location.hash !== "#coordination") { location.hash = "#coordination"; return; }
+    if (location.hash !== "#scheduling") { location.hash = "#scheduling"; return; }
     if (!coordWatching) {
       coordWatching = true;
       for (const p of P) store.watch("prive/" + p.id + "/notes", (d) => { coordNotes[p.id] = d; if (pubStarted) { renderList(); renderTools(); } });
     }
     showPublic(true);
   }
+  function setTab(t) {
+    coordTab = t;
+    for (const b of $("coord-tabs").children) b.setAttribute("aria-selected", String(b.dataset.tab === t));
+    $("rec").hidden = t !== "rec"; $("cal").hidden = t !== "cal";
+  }
+  $("coord-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) setTab(b.dataset.tab); });
   function stopCoord() { coordMode = false; location.hash = "#equipe"; }
   $("coord-logout").addEventListener("click", () => store.logout().then(() => { coordMode = false; location.hash = "#equipe"; }));
 
@@ -1388,17 +1939,19 @@ const CONFIG = {
   /* -------------------------------- Routage -------------------------------- */
   function showPublic(coord) {
     $("view-public").hidden = false; $("view-team").hidden = true;
-    $("coord-bar").hidden = !coord; $("coord-tools").hidden = !coord; $("matching").hidden = !coord;
+    $("coord-bar").hidden = !coord; $("coord-tabs").hidden = !coord;
+    if (coord) setTab(coordTab); else { $("rec").hidden = true; $("cal").hidden = false; }
     $("pub-kicker").textContent = coord ? "Control study · CRNL" : "Neuroscience study on consciousness · CRNL";
-    $("pub-h1").textContent = coord ? "Booking" : "Available time slots";
+    $("pub-h1").textContent = coord ? "Scheduling" : "Available time slots";
     $("p-detail").hidden = coord;
-    document.title = coord ? "Booking · slots" : "Available time slots";
+    document.title = coord ? "Scheduling · slots" : "Available time slots";
     startPublic(); refreshPublic();
   }
   function route() {
     const h = location.hash;
     window.scrollTo(0, 0);
-    if (h === "#coordination") {
+    if (h === "#coordination") { location.replace("#scheduling"); return; }
+    if (h === "#scheduling") {
       if (coordMode) return startCoord();
       pickPid = COORD; location.hash = "#equipe"; return; // not logged in: show login
     }
