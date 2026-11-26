@@ -2026,21 +2026,21 @@ const CONFIG = {
     const cellText = (c) => { const v = c.value; return v == null ? "" : String(v.richText ? v.richText.map((r) => r.text).join("") : v.text != null ? v.text : v.result != null ? v.result : v).trim(); };
     const fail = (m) => { const e = new Error(m); e.userMsg = m; throw e; };
     const headers = (ws) => { const h = new Map(); ws.getRow(1).eachCell((c, i) => { const k = norm(c.value); if (k && !h.has(k)) h.set(k, i); }); return h; };
-    const addCol = (ws, h, name) => { const k = name.toLowerCase(); if (h.has(k)) return h.get(k); const i = ws.actualColumnCount + 1; const c = ws.getCell(1, i); c.value = name; c.font = { bold: true }; ws.getColumn(i).width = name === "App notes" ? 40 : 13; h.set(k, i); return i; };
     const xd = (d) => { const [y, m, dd] = d.split("-").map(Number); return new Date(Date.UTC(y, m - 1, dd)); };
     const sameVal = (c, v) => { const o = c.value; if (o instanceof Date && v instanceof Date) return o.getTime() === v.getTime(); return (o == null ? "" : String(o)) === (v == null ? "" : String(v)); };
     let changed = 0;
     const put = (c, v, fmt) => { if (!sameVal(c, v)) { c.value = v === "" ? null : v; changed++; } if (fmt && v instanceof Date) c.numFmt = fmt; };
 
-    // --- Participants sheet
-    const ws = wb.worksheets.find((s) => s.name.trim().toLowerCase() === "participants") || wb.worksheets.find((s) => headers(s).has("first name"));
-    if (!ws) fail("No \"Participants\" sheet with a \"First name\" column was found in this file. Choose your tracking spreadsheet (suivi-participants.xlsx).");
-    const h = headers(ws), cName = h.get("first name");
-    if (!cName) fail("The \"Participants\" sheet has no \"First name\" column in its first row.");
-    const cCode = h.get("code"), cSex = h.get("sex"), cAge = h.get("age");
+    // --- Participants sheet: the sheet whose first row has a "Name" or "First name" column
+    const nameKey = (hh) => hh.get("first name") || hh.get("name");
+    const ws = wb.worksheets.find((s) => s.name.trim().toLowerCase() === "participants" && nameKey(headers(s))) || wb.worksheets.find((s) => nameKey(headers(s)));
+    if (!ws) fail("No sheet with a \"Name\" column in its first row was found in this file. Choose your tracking spreadsheet (participant-tracking.xlsx).");
+    const h = headers(ws), cName = nameKey(h);
+    const cCode = h.get("id") || h.get("code"), cSex = h.get("sex"), cAge = h.get("age");
+    // Optional columns: written only if they exist in the file. "PPS date" holds the date and start time unless there is a "PPS time" column.
     const cols = {};
-    for (const p of P) cols[p.id] = { date: h.get(p.code.toLowerCase() + " date") || addCol(ws, h, p.code + " date"), time: h.get(p.code.toLowerCase() + " time") || addCol(ws, h, p.code + " time"), status: addCol(ws, h, p.code + " status") };
-    const cNotes = addCol(ws, h, "App notes");
+    for (const p of P) { const k = p.code.toLowerCase(); cols[p.id] = { date: h.get(k + " date") || h.get(k), time: h.get(k + " time"), status: h.get(k + " status") }; }
+    const cAppNotes = h.get("app notes"), cNotes = cAppNotes ? null : h.get("notes");
     const last = Math.max(ws.rowCount, 1), rowByName = new Map(), empty = [];
     for (let r = 2; r <= last; r++) {
       const n = cellText(ws.getCell(r, cName));
@@ -2048,6 +2048,7 @@ const CONFIG = {
     }
     const people_ = [...people().values()].sort((a, b) => { const fa = a.list[0], fb = b.list[0]; return (fa ? fa.date + pad4(fa.start) : "9") < (fb ? fb.date + pad4(fb.start) : "9") ? -1 : 1; });
     const added = [], codeOf = new Map(); let next = last + 1;
+    const hasFormula = (c) => c.value && typeof c.value === "object" && (c.value.formula || c.value.sharedFormula);
     for (const v of people_) {
       let r = rowByName.get(v.key);
       if (!r) {
@@ -2059,14 +2060,21 @@ const CONFIG = {
       }
       if (cCode) codeOf.set(v.key, cellText(ws.getCell(r, cCode)));
       if (cSex && v.rec.sexe && !cellText(ws.getCell(r, cSex))) put(ws.getCell(r, cSex), v.rec.sexe);
-      if (cAge && +v.rec.age && !cellText(ws.getCell(r, cAge))) put(ws.getCell(r, cAge), +v.rec.age);
+      if (cAge && +v.rec.age && !cellText(ws.getCell(r, cAge)) && !hasFormula(ws.getCell(r, cAge))) put(ws.getCell(r, cAge), +v.rec.age);
       for (const p of P) {
         const x = pstat(v, p.id), c = cols[p.id];
-        put(ws.getCell(r, c.date), x && x.b ? xd(x.b.date) : "", "dd/mm/yyyy");
-        put(ws.getCell(r, c.time), x && x.b ? hm(x.b.start) + "–" + hm(x.b.end) : "");
-        put(ws.getCell(r, c.status), !x ? "" : x.before ? "Done before" : x.done ? "Done" : "Planned");
+        if (c.date) {
+          let val = "";
+          if (x && x.b) { const d = xd(x.b.date); if (!c.time) d.setUTCMinutes(x.b.start); val = d; }
+          else if (x && x.before) val = "Done before";
+          put(ws.getCell(r, c.date), val, c.time ? "dd/mm/yyyy" : "dd/mm/yyyy hh:mm");
+        }
+        if (c.time) put(ws.getCell(r, c.time), x && x.b ? hm(x.b.start) + "–" + hm(x.b.end) : "");
+        if (c.status) put(ws.getCell(r, c.status), !x ? "" : x.before ? "Done before" : x.done ? "Done" : "Planned");
       }
-      put(ws.getCell(r, cNotes), v.rec.info || "");
+      // Notes: an "App notes" column is kept in sync; a plain "Notes" column is yours, so it is only filled when empty
+      if (cAppNotes) put(ws.getCell(r, cAppNotes), v.rec.info || "");
+      else if (cNotes && v.rec.info && !cellText(ws.getCell(r, cNotes))) put(ws.getCell(r, cNotes), v.rec.info);
     }
 
     // --- Planning sheet (optional): one row per session, matched on paradigm + date + start
@@ -2100,9 +2108,9 @@ const CONFIG = {
     const buf = await wb.xlsx.writeBuffer();
     const lines = [];
     lines.push(added.length ? "New participants added: " + added.join(", ") + "." : "No new participant.");
-    lines.push(changed ? changed + " cell" + (changed > 1 ? "s" : "") + " updated (dates, times, status, sex, age, app notes)." : "Nothing else changed.");
+    lines.push(changed ? changed + " cell" + (changed > 1 ? "s" : "") + " updated (session dates, age, notes if empty)." : "Nothing else changed.");
     if (pl) lines.push("Planning: " + pAdded + " new session" + (pAdded > 1 ? "s" : "") + (pGone ? ", " + pGone + " marked as no longer in the app" : "") + ".");
-    lines.push("Your own columns (code, surname, email, phone, notes…) were not touched.");
+    lines.push("Your own columns (ID, last name, date of birth, email, phone…) were not touched.");
     return { buf, report: { text: lines.join("\n"), short: added.length + " new participant" + (added.length > 1 ? "s" : "") + ", " + changed + " cells" } };
   }
   function buildWorkbook() {
