@@ -243,9 +243,6 @@ const CONFIG = {
   .teambar .who { font-family: var(--font-sans); font-weight: 700; display: flex; align-items: center; gap: 8px; }
   .teambar .who::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
   .teambar .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .myname { display: inline-flex; align-items: center; gap: 6px; font: 600 14px var(--font-sans); color: var(--ink-600); }
-  .myname input { width: 140px; min-height: 34px; padding: 4px 8px; font-size: 14px; }
-  .myname input.tofill { border-color: #f59e0b; background: var(--warn-bg); }
 
   .tools { display: grid; gap: 14px; padding: 16px 18px; font-family: var(--font-sans); color: var(--ink-900); }
   .stats { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -301,7 +298,7 @@ const CONFIG = {
 
   .weeknav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0 10px; }
   .taskbar .tb-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  #st-save, #copy-week, #clear-week, #block-days { min-height: 42px; font-size: 15px; padding: 10px 16px; }
+  #st-save { min-height: 42px; font-size: 15px; padding: 10px 16px; }
   .weeknav h2 { font-family: var(--font-sans); font-size: 18px; margin: 0 8px; flex: 1 1 auto; }
   .hidefree { display: inline-flex; align-items: center; gap: 6px; font: 600 14px var(--font-sans); color: var(--ink-700, var(--ink-600)); cursor: pointer; user-select: none; }
   .hidefree input { width: 16px; height: 16px; accent-color: var(--ink-900); }
@@ -383,6 +380,41 @@ const CONFIG = {
 
   /* ---------------- Scheduling: tabs, alerts, participant table ---------------- */
   .homerow { margin: 14px 0 0; }
+  .mrow { padding: 12px 0; border-top: 1px solid var(--line); }
+  .mrow:first-child { border-top: 0; padding-top: 4px; }
+  .mhead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 8px; font-family: var(--font-sans); }
+  .mhead b { font-size: 17px; min-width: 64px; }
+  .mhead .cnt { font-weight: 700; font-size: 15px; }
+  .mbar { width: 140px; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .mbar i { display: block; height: 100%; background: #10b981; border-radius: 99px; }
+  .mhead .mage { color: var(--ink-600); font-size: 14.5px; }
+  .mhead .mage em { font-style: normal; font-weight: 700; }
+  .mhead .mage em.good { color: #047857; } .mhead .mage em.bad { color: #b45309; }
+  .mchip.on { border-color: #10b981; background: #ecfdf5; color: #065f46; font-weight: 600; }
+  .mchip.tofind { border-style: dashed; border-color: var(--ink-400); color: var(--ink-600); }
+  .mlegend .mchip { margin: 0 4px 0 0; font-size: 13px; padding: 1px 8px; }
+  .statsbox { border-top: 1px solid var(--line); padding-top: 10px; font-family: var(--font-sans); }
+  .statsbox > summary { cursor: pointer; font-weight: 700; color: var(--ink-600); font-size: 15px; }
+  .statsbox h3 { font-size: 15px; margin: 16px 0 8px; }
+  .statsbox .stats { margin-bottom: 6px; }
+  #p-grid .s.draggable { cursor: grab; touch-action: auto; }
+  #p-grid .s.dragging { z-index: 6; opacity: .9; box-shadow: 0 6px 16px rgba(0,0,0,.25); cursor: grabbing; }
+  .teamhead { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin: 14px 0 12px; font-family: var(--font-sans); }
+  .teamhead .who { font-size: 26px; font-weight: 800; display: flex; align-items: center; gap: 10px; align-self: center; }
+  .teamhead .who::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
+  .teamhead .tsum { color: var(--ink-600); font-size: 15px; }
+  .linkbtn { border: 0; background: none; padding: 2px 4px; font: 600 14px var(--font-sans); color: var(--ink-600); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .linkbtn:hover { color: var(--ink-900); }
+  .teamtools { display: grid; gap: 4px; padding: 10px 14px; margin-bottom: 10px; }
+  .teamtools .weeknav { margin: 0; }
+  .teamtools .hidefree { justify-self: start; }
+  .menu { position: relative; }
+  .menu > summary { list-style: none; cursor: pointer; }
+  .menu > summary::-webkit-details-marker { display: none; }
+  .menu-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 200px; display: grid; padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+  .menu-list button { text-align: left; border: 0; background: none; padding: 9px 12px; border-radius: 7px; font: 600 14.5px var(--font-sans); color: var(--ink-900); cursor: pointer; }
+  .menu-list button:hover { background: var(--cream-50); }
+  .menu-list button.danger { color: #b42318; }
   .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 18px; }
   .tabs button { display: flex; align-items: center; gap: 12px; text-align: left; font-family: var(--font-sans); background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 16px; color: var(--ink-600); cursor: pointer; }
   .tabs button:hover { border-color: var(--ink-400); }
@@ -544,44 +576,34 @@ const CONFIG = {
           <tbody id="ptab-body"></tbody>
         </table></div>
       </div>
-      <div class="modebar">
-        <b>Pair and balance controls</b>
-        <div class="seg" id="bal-mode" role="group" aria-label="Pair and balance controls">
-          <button type="button" data-mode="sex">By sex</button><button type="button" data-mode="group">Whole group</button>
+      <div class="card tools" id="matching">
+        <div class="tools-row" style="margin:0">
+          <h2 style="margin:0">Matching with the meditators</h2>
+          <div class="seg" id="bal-mode" role="group" aria-label="Match controls">
+            <button type="button" data-mode="sex">By sex</button><button type="button" data-mode="group">Whole group</button>
+          </div>
         </div>
-        <span class="small" id="mode-help"></span>
-      </div>
-      <div class="card tools" id="pairs">
-        <h2 style="margin:0" id="pairs-title">Pairs recruited so far</h2>
-        <div class="stats" id="pairs-stats"></div>
-        <p class="small" id="pairs-note" style="margin:0"></p>
-      </div>
-      <div class="mgrid">
-        <div class="card tools">
-          <h2 style="margin:0" id="meds-title">Meditators</h2>
-          <p class="small" style="margin:0"><span class="mdot on"></span> paired with a control &nbsp; <span class="mdot"></span> no control yet</p>
-          <div id="meds"></div>
-        </div>
-        <div class="card tools">
-          <h2 style="margin:0">Ages to target</h2>
-          <p class="small" style="margin:0">Exact ages of the meditators who have no control yet. Recruiting these ages brings the two distributions closest.</p>
-          <div id="missing"></div>
-        </div>
-      </div>
-      <div class="card tools" id="balance">
-        <h2 style="margin:0" id="bal-title">Group balance (sex and age)</h2>
-        <p class="small" id="bal-help" style="margin:0"></p>
-        <div class="tablewrap"><table class="bal">
-          <thead><tr><th></th><th>Controls / meditators</th><th>Controls: age (mean ± SD)</th><th>Meditators: age (mean ± SD)</th><th>Difference of means</th><th>p means (Welch t)</th><th>p variances (Levene)</th></tr></thead>
-          <tbody id="bal-body"></tbody>
-        </table></div>
         <p class="alert" id="bal-verdict" style="margin:0"></p>
+        <div id="match-groups"></div>
+        <p class="small mlegend" style="margin:0"><span class="mchip on">51 y · Debbie</span> found (the control paired with this meditator) &nbsp; <span class="mchip tofind">38 y</span> still to find: call someone of about this age</p>
         <div class="cand">
           <b>Test a candidate before calling</b>
           <select id="cand-sex" aria-label="Candidate sex"><option value="">Sex</option><option value="F">F</option><option value="M">M</option></select>
           <input type="number" id="cand-age" min="18" max="99" placeholder="Age" aria-label="Candidate age" style="width:80px">
         </div>
         <div class="alert" id="cand-out" hidden style="margin:0"></div>
+        <details class="statsbox">
+          <summary>Detailed statistics</summary>
+          <h3 id="pairs-title">Pairs recruited so far</h3>
+          <div class="stats" id="pairs-stats"></div>
+          <p class="small" id="pairs-note" style="margin:0"></p>
+          <h3 id="bal-title">Group balance</h3>
+          <p class="small" id="bal-help" style="margin:0"></p>
+          <div class="tablewrap"><table class="bal">
+            <thead><tr><th></th><th>Controls / meditators</th><th>Controls: age (mean ± SD)</th><th>Meditators: age (mean ± SD)</th><th>Difference of means</th><th>p means (Welch t)</th><th>p variances (Levene)</th></tr></thead>
+            <tbody id="bal-body"></tbody>
+          </table></div>
+        </details>
       </div>
     </section>
     <div id="cal">
@@ -642,31 +664,33 @@ const CONFIG = {
     </section>
 
     <section id="team" hidden>
-      <div class="teambar">
+      <div class="homerow"><button class="btn line small" id="logout" type="button">← Home</button></div>
+      <div class="teamhead">
         <div class="who" id="who"></div>
-        <div class="actions">
-          <label class="myname">You are <input type="text" id="my-name" maxlength="30" placeholder="your first name" autocomplete="given-name"></label>
-          <button class="btn line small" id="logout" type="button">← Home</button>
-        </div>
+        <span class="tsum" id="t-sum"></span>
+        <button class="linkbtn" id="open-settings" type="button" aria-expanded="false">⚙ Change</button>
       </div>
-
-      <form class="card taskbar" id="settings">
-        <span class="tb-title">Task settings</span>
+      <form class="card taskbar" id="settings" hidden>
         <label>Task duration <input type="number" id="st-duree" min="15" max="600" step="5" required> min</label>
         <label>Gap between sessions <input type="number" id="st-ecart" min="0" max="240" step="5" required> min</label>
         <button class="btn line small" type="submit" id="st-save">Save</button>
-        <div class="tb-actions">
-          <button class="btn add" id="add" type="button">+ Add availability</button>
-          <button class="btn line small" id="copy-week" type="button">Copy this week…</button>
-          <button class="btn danger small" id="clear-week" type="button">Clear this week…</button>
-          <button class="btn line small" id="block-days" type="button">🚫 Block days…</button>
-        </div>
       </form>
 
-      <div class="weeknav">
-        <button class="btn line small" id="prev" type="button" aria-label="Previous week">←</button>
-        <button class="btn line small" id="next" type="button" aria-label="Next week">→</button>
-        <h2 id="week-title"></h2>
+      <div class="card teamtools">
+        <div class="weeknav">
+          <button class="btn line small" id="prev" type="button" aria-label="Previous week">←</button>
+          <button class="btn line small" id="next" type="button" aria-label="Next week">→</button>
+          <h2 id="week-title"></h2>
+          <button class="btn add" id="add" type="button">+ Add availability</button>
+          <details class="menu" id="more">
+            <summary class="btn line small">More ▾</summary>
+            <div class="menu-list">
+              <button type="button" id="copy-week">Copy this week…</button>
+              <button type="button" id="block-days">🚫 Block days…</button>
+              <button type="button" id="clear-week" class="danger">Clear this week…</button>
+            </div>
+          </details>
+        </div>
         <label class="hidefree"><input type="checkbox" class="hf"> Hide free slots</label>
       </div>
       <div class="weeks" id="weeks" aria-label="Weeks until end of March"></div>
@@ -1101,7 +1125,7 @@ const CONFIG = {
     for (let m = lo + 60; m < hi; m += 60) { const t = document.createElement("span"); t.style.top = y(m) + "px"; t.textContent = m / 60 + ":00"; hours.appendChild(t); }
     g.appendChild(hours);
     for (const d of days) {
-      const col = document.createElement("div"); col.className = "col" + ((!coordMode && d <= today) || d > CONFIG.fin ? " out" : ""); col.style.height = H + "px";
+      const col = document.createElement("div"); col.className = "col" + ((!coordMode && d <= today) || d > CONFIG.fin ? " out" : ""); col.style.height = H + "px"; col.dataset.date = d;
       for (let m = lo + 60; m < hi; m += 60) { const l = document.createElement("div"); l.className = "hl"; l.style.top = y(m) + "px"; col.appendChild(l); }
       if (coordMode) {
         const bl = blocksOn(d, filter === "all" ? null : filter);
@@ -1130,7 +1154,8 @@ const CONFIG = {
           if (coordMode && s.block && s.block.note) { const n = document.createElement("span"); n.className = "sn"; n.textContent = "📝 " + s.block.note; el.appendChild(n); }
           el.dataset.k = s.key;
           el.title = slotText(s) + (coordMode && s.block && s.block.note ? "\nNote: " + s.block.note : ""); el.setAttribute("aria-label", slotText(s)); el.tabIndex = 0;
-          el.addEventListener("click", () => { if (coordMode) openSlot(s); else $("p-detail").textContent = cap(slotText(s)); });
+          el.addEventListener("click", () => { if (el._dragged) { el._dragged = false; return; } if (coordMode) openSlot(s); else $("p-detail").textContent = cap(slotText(s)); });
+          if (coordMode && s.booked && !s.done && s.date >= today) { enableShift(el, s, PX, lo, hi); el.title += "\nDrag to change the time or the day."; el.classList.add("draggable"); }
           col.appendChild(el);
         }
       }
@@ -1139,6 +1164,68 @@ const CONFIG = {
     const e = $("p-empty");
     e.hidden = wk.length > 0;
     e.textContent = shown.length ? "No session this week. Use the arrows or the week strip to see other weeks." : "No sessions yet: each team adds its sessions in its own calendar.";
+  }
+
+  /* ----- Scheduling: drag a booked session to shift it (same paradigm, keeps its length, 15-minute steps) ----- */
+  function enableShift(el, s, PX, lo, hi) {
+    el.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || e.pointerType === "touch") return;
+      const sx = e.clientX, sy = e.clientY, dur = s.end - s.start;
+      let moved = false, target = null;
+      const cols = [...document.querySelectorAll("#p-grid .col")];
+      const tm = el.querySelector(".tm");
+      const onMove = (ev) => {
+        const dy = ev.clientY - sy, dx = ev.clientX - sx;
+        if (!moved && Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
+        moved = true; el.classList.add("dragging");
+        const start = Math.max(lo, Math.min(hi - dur, s.start + Math.round(dy / PX * 60 / 15) * 15));
+        const col = cols.find((c) => { const r = c.getBoundingClientRect(); return ev.clientX >= r.left && ev.clientX < r.right; }) || el.parentElement;
+        const r0 = el.parentElement.getBoundingClientRect(), r1 = col.getBoundingClientRect();
+        el.style.transform = "translate(" + (r1.left - r0.left) + "px," + ((start - s.start) / 60 * PX) + "px)";
+        if (tm) tm.textContent = hm(start) + "–" + hm(start + dur);
+        target = { date: col.dataset.date, start };
+      };
+      const onUp = () => {
+        document.removeEventListener("pointermove", onMove); document.removeEventListener("pointerup", onUp);
+        if (!moved) return;
+        el._dragged = true; setTimeout(() => { el._dragged = false; }, 300);
+        if (!target || (target.date === s.date && target.start === s.start)) { renderList(); return; }
+        askShift(s, target.date, target.start);
+      };
+      document.addEventListener("pointermove", onMove); document.addEventListener("pointerup", onUp);
+    });
+  }
+  function askShift(s, date, start) {
+    const dur = s.end - s.start, code = byId[s.pid].code, who = whoOf(s) || "";
+    const t = { pid: s.pid, date, start, end: start + dur, rk: date + "_" + start };
+    const c = conflicts(who, t, s.rk), bad = c.bad.slice(), warn = c.warn.slice();
+    if (date < today || date > CONFIG.fin) bad.push("This day is outside the study period.");
+    for (const x of allSlots) {
+      if (x.p.id !== s.pid || x.date !== date || x.rk === s.rk || !(x.start < t.end && t.start < x.end)) continue;
+      if (x.booked) bad.push("Overlaps with another booked " + code + " session (" + hm(x.start) + "–" + hm(x.end) + ").");
+      else warn.push("Overlaps with a free " + code + " session (" + hm(x.start) + "–" + hm(x.end) + "); it stays free.");
+    }
+    const line = (who || "Booked") + "'s " + code + " session:\n" + when(s.date, s.start, s.end) + " → " + when(date, start, start + dur);
+    $("cf-text").style.whiteSpace = "pre-line";
+    if (bad.length) { renderList(); alertBox(line + "\n\n" + bad.map((b) => "⚠ " + b).join("\n"), "Cannot move this session"); return; }
+    confirmBox("Move this session?", line + "\n\nThe " + code + " team's availability moves with it." + (warn.length ? "\n\n" + warn.map((w) => "⚠ " + w).join("\n") : ""), "Move", () => doShift(s, date, start));
+    $("cf-ok").className = "btn main small";
+    const restore = () => { $("cf-ok").className = "btn danger small"; $("dlg-confirm").removeEventListener("close", restore); renderList(); };
+    $("dlg-confirm").addEventListener("close", restore);
+  }
+  function doShift(s, date, start) {
+    const dur = s.end - s.start, b = s.block, upd = {}, nk = date + "_" + start, who = whoOf(s);
+    const moved = Object.assign({ date, debut: start, fin: start + dur, s: true }, b.note ? { note: b.note } : {});
+    if (b.s) upd[b.id] = moved;
+    else { // old multi-session range: split it, keeping the other sessions where they are
+      upd[b.id] = null;
+      for (const [a, z] of fit(settingsOf(pubData, s.pid), +b.debut, +b.fin)) if (a !== s.start) upd[uid()] = { date: b.date, debut: a, fin: z, s: true };
+      upd[uid()] = moved;
+    }
+    store.update("public/" + s.pid + "/plages", upd);
+    store.set("public/" + s.pid + "/reserves/" + nk, true); store.set("public/" + s.pid + "/reserves/" + s.rk, null);
+    if (who) { store.set("prive/" + s.pid + "/notes/" + nk, who); store.set("prive/" + s.pid + "/notes/" + s.rk, null); }
+    logChange(s.pid, (who || "?") + "'s " + byId[s.pid].code + " session moved: " + when(s.date, s.start, s.end) + " → " + when(date, start, start + dur), "part");
   }
 
   /* ============================== Team view ============================== */
@@ -1205,13 +1292,18 @@ const CONFIG = {
   function fillSettings(st) {
     if (document.activeElement && $("settings").contains(document.activeElement)) return;
     $("st-duree").value = st.duree; $("st-ecart").value = st.ecart;
+    $("t-sum").textContent = st.duree + " min sessions · " + st.ecart + " min gap";
   }
+  $("open-settings").addEventListener("click", () => { const f = $("settings"); f.hidden = !f.hidden; $("open-settings").setAttribute("aria-expanded", String(!f.hidden)); if (!f.hidden) $("st-duree").focus(); });
+  $("more").addEventListener("click", (e) => { if (e.target.closest(".menu-list button")) $("more").open = false; });
+  document.addEventListener("click", (e) => { if (!e.target.closest("#more")) $("more").open = false; });
   $("settings").addEventListener("submit", (e) => {
     e.preventDefault();
     const nd = Math.max(15, +$("st-duree").value || 60), ne = Math.max(0, +$("st-ecart").value || 0);
     store.set("public/" + me + "/reglages", { duree: nd, ecart: ne });
     logChange(me, "⚙ Task settings: duration " + nd + " min, gap " + ne + " min");
-    $("st-save").textContent = "Saved ✓"; setTimeout(() => { $("st-save").textContent = "Save"; }, 1500);
+    $("t-sum").textContent = nd + " min sessions · " + ne + " min gap";
+    $("settings").hidden = true; $("open-settings").setAttribute("aria-expanded", "false");
   });
 
   function weekLabel(m) {
@@ -1396,14 +1488,9 @@ const CONFIG = {
   const shortDay = (d) => parse(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   const when = (d, a, z) => shortDay(d) + ", " + hm(a) + "–" + hm(z);
   // kind: "part" = about a participant (booked, moved, done…), "cal" = calendar or settings change
-  // Name typed in the team area, remembered in this browser, so the history says who changed the availability
-  const NAME = "planificateur-my-name";
-  const myName = () => { try { return (localStorage.getItem(NAME) || "").trim(); } catch (e) { return ""; } };
-  { const i = $("my-name"); i.value = myName(); i.classList.toggle("tofill", !i.value);
-    i.addEventListener("change", () => { try { localStorage.setItem(NAME, i.value.trim()); } catch (e) {} i.classList.toggle("tofill", !i.value.trim()); }); }
   function logChange(pid, text, kind) {
-    const team = coordMode ? "Scheduling" : (byId[me] ? byId[me].code : "?"), nm = coordMode ? "" : myName();
-    store.set("public/historique/" + uid(), { ts: Date.now(), by: nm ? nm + " (" + team + ")" : team, pid: pid || null, text, kind: kind || "cal" });
+    const team = coordMode ? "Scheduling" : (byId[me] ? byId[me].code : "?");
+    store.set("public/historique/" + uid(), { ts: Date.now(), by: team, pid: pid || null, text, kind: kind || "cal" });
   }
   let hist = {}, histFilter = "part", histWatching = false;
   const SEEN = "planificateur-history-seen";
@@ -1888,7 +1975,7 @@ const CONFIG = {
   function renderPairs(M) {
     const pr = M.ctl.filter((c) => c.med), box = $("pairs-stats"); box.innerHTML = "";
     const noAge = [...people().values()].length - M.ctl.length;
-    $("pairs-title").textContent = "Pairs recruited so far" + (pr.length ? " (" + pr.length + ")" : "");
+    $("pairs-title").textContent = "Pairs recruited so far" + (pr.length ? " (" + pr.length + ")" : "") + ": each control vs their own meditator";
     const note = $("pairs-note");
     if (!pr.length) { note.hidden = false; note.textContent = "No pair yet: fill in " + (byGroup() ? "the age" : "the sex and age") + " of the participants in the table above."; return; }
     const d = pr.map((c) => c.age - c.med.age), ad = d.map(Math.abs), lim = B().maxMeanDiff;
@@ -1919,16 +2006,10 @@ const CONFIG = {
       else if (G) { tr.className = "muted"; tr.querySelectorAll("td").forEach((td) => { td.className = ""; }); }
       t.appendChild(tr);
     }
-    const all = M.bal.all, v = $("bal-verdict"), ok = G ? all.ok : M.bal.F.ok && M.bal.M.ok && all.ok;
-    v.className = "alert " + (all.nc === 0 ? "info" : ok ? "good" : "warn");
-    v.textContent = all.nc === 0 ? (G ? "No control with an age yet." : "No control with sex and age yet.")
-      : ok ? "✓ Groups balanced: same numbers, mean ages within ± " + B().maxMeanDiff + " y, no difference in means or variances (p > " + B().minP + ")."
-      : "Not balanced yet. Target: " + (G ? "same total number as the meditators" : "same numbers of women and men") + ", mean age difference within ± " + B().maxMeanDiff + " y, and p > " + B().minP + " for means and variances.";
     for (const b of $("bal-mode").children) b.setAttribute("aria-pressed", String((b.dataset.mode === "group") === G));
-    $("bal-title").textContent = G ? "Group balance (age, whole group)" : "Group balance (sex and age)";
+    $("bal-title").textContent = G ? "Group balance (age, whole group)" : "Group balance (by sex)";
     $("bal-help").textContent = G ? "Whole group: Women and Men rows are shown for information only." : "";
     $("bal-help").hidden = !G;
-    $("mode-help").textContent = G ? "Sexes pooled: each control is paired with the closest age, whatever the sex." : "Each control is paired with a meditator of the same sex.";
   }
   $("bal-mode").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-mode]"); if (!b || (b.dataset.mode === "group") === byGroup()) return;
@@ -1984,7 +2065,7 @@ const CONFIG = {
       const d = document.createElement("div"); d.className = "stat" + (warn ? " alert-stat" : ""); d.innerHTML = "<b></b><span></span>"; d.firstChild.textContent = n; d.lastChild.textContent = l; $("stats").appendChild(d);
     }
     $("coord-tabs").querySelector('[data-tab="rec"] .count').textContent = recruited + " planned · " + full + " completed · " + miss + " still to recruit";
-    renderPeople(pm, M); renderPairs(M); renderMatching(M); renderBalance(M); testCandidate();
+    renderPeople(pm, M); renderPairs(M); renderBalance(M); renderMatching(M); testCandidate();
   }
   function renderPeople(pm, M) {
     const body = $("ptab-body"); body.innerHTML = "";
@@ -2081,31 +2162,42 @@ const CONFIG = {
   }
 
   function renderMatching(M) {
-    const { meds } = M;
-    $("meds-title").textContent = "Meditators (" + meds.length + ", " + meds.filter((m) => m.ctl).length + " paired)";
-    const mb = $("meds"); mb.innerHTML = "";
-    for (const [sx, label] of [["F", "Women"], ["M", "Men"]]) {
-      const l = meds.filter((m) => m.sexe === sx).sort((a, b) => a.age - b.age);
-      const g = document.createElement("div"); g.className = "mgroup";
-      const b = document.createElement("b"); b.textContent = label + " (" + l.length + ")"; g.appendChild(b);
+    const G = byGroup(), { meds } = M, box = $("match-groups"); box.innerHTML = "";
+    const sgn = (x) => (x > 0 ? "+" : "") + f1(x);
+    for (const [k, label] of G ? [["all", "All"]] : [["F", "Women"], ["M", "Men"]]) {
+      const l = meds.filter((m) => k === "all" || m.sexe === k).sort((a, b) => a.age - b.age), r = M.bal[k], found = l.filter((m) => m.ctl).length;
+      const row = document.createElement("div"); row.className = "mrow";
+      const h = document.createElement("div"); h.className = "mhead";
+      const t = document.createElement("b"); t.textContent = label; h.appendChild(t);
+      const c = document.createElement("span"); c.className = "cnt"; c.textContent = found + " of " + l.length + " found"; h.appendChild(c);
+      const bar = document.createElement("span"); bar.className = "mbar"; const bi = document.createElement("i"); bi.style.width = (l.length ? Math.round(100 * found / l.length) : 0) + "%"; bar.appendChild(bi); h.appendChild(bar);
+      const ma = document.createElement("span"); ma.className = "mage";
+      if (r.nc) {
+        ma.append("Mean age: controls " + f1(r.mc) + " y · meditators " + f1(r.mm) + " y ");
+        const em = document.createElement("em"); const ok = Math.abs(r.diff) <= B().maxMeanDiff; em.className = ok ? "good" : "bad";
+        em.textContent = ok ? "(" + sgn(r.diff) + " y ✓)" : "(controls " + f1(Math.abs(r.diff)) + " y " + (r.diff > 0 ? "older" : "younger") + ")"; ma.appendChild(em);
+      } else ma.textContent = "Mean age of the meditators: " + f1(r.mm) + " y";
+      h.appendChild(ma); row.appendChild(h);
+      const chips = document.createElement("div");
       for (const m of l) {
-        const c = document.createElement("span"); c.className = "mchip" + (m.ctl ? " on" : "");
-        c.innerHTML = '<span class="mdot' + (m.ctl ? " on" : "") + '"></span>'; c.append(m.age + " y" + (m.ctl ? " · " + m.ctl.name : ""));
-        c.title = m.ctl ? "Paired with " + m.ctl.name + " (" + m.ctl.age + " y)" : "No control yet";
-        g.appendChild(c);
+        const ch = document.createElement("span"); ch.className = "mchip " + (m.ctl ? "on" : "tofind");
+        ch.textContent = m.age + " y" + (G ? " " + m.sexe : "") + (m.ctl ? " · " + m.ctl.name : "");
+        ch.title = m.ctl ? "Meditator " + m.age + " y, paired with " + m.ctl.name + " (" + m.ctl.age + " y)" : "Still to find: a " + (G ? "" : (m.sexe === "F" ? "woman " : "man ")) + "of about " + m.age;
+        chips.appendChild(ch);
       }
-      mb.appendChild(g);
+      row.appendChild(chips); box.appendChild(row);
     }
-    const miss = meds.filter((m) => !m.ctl), box = $("missing"); box.innerHTML = "";
-    if (!miss.length) box.innerHTML = '<p class="ok">✓ Every meditator has a control.</p>';
-    for (const [sx, label] of byGroup() ? [[null, "Whole group"]] : [["F", "Women"], ["M", "Men"]]) {
-      const l = miss.filter((m) => !sx || m.sexe === sx).sort((a, b) => a.age - b.age);
-      if (!l.length) continue;
-      const g = document.createElement("div"); g.className = "mgroup";
-      const b = document.createElement("b"); b.textContent = label + " (" + l.length + ")"; g.appendChild(b);
-      for (const m of l) { const c = document.createElement("span"); c.className = "mchip"; c.textContent = m.age + " y"; g.appendChild(c); }
-      box.appendChild(g);
-    }
+    // Plain-language verdict
+    const all = M.bal.all, v = $("bal-verdict"), ok = G ? all.ok : M.bal.F.ok && M.bal.M.ok && all.ok;
+    v.className = "alert " + (all.nc === 0 ? "info" : ok ? "good" : "warn");
+    if (all.nc === 0) { v.textContent = G ? "No control with an age yet." : "No control with sex and age yet."; return; }
+    if (ok) { v.textContent = "✓ Groups balanced: same numbers, mean ages within ± " + B().maxMeanDiff + " y."; return; }
+    const pr = M.ctl.filter((c) => c.med), gaps = pr.map((c) => Math.abs(c.age - c.med.age));
+    const parts = [];
+    if (Math.abs(all.diff) > B().maxMeanDiff) parts.push("Controls are on average " + f1(Math.abs(all.diff)) + " y " + (all.diff > 0 ? "older" : "younger") + " than the meditators so far (" + f1(all.mc) + " vs " + f1(all.mm) + " y): the ages still to find are mostly " + (all.diff > 0 ? "younger" : "older") + ".");
+    else parts.push("Mean ages are already close (" + f1(all.mc) + " vs " + f1(all.mm) + " y).");
+    if (pr.length) parts.push("Each pair differs by " + f1(mean(gaps)) + " y on average.");
+    v.textContent = parts.join(" ");
   }
   $("add-part").addEventListener("submit", (e) => {
     e.preventDefault();
