@@ -350,6 +350,16 @@ const CONFIG = {
   dialog .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   dialog .btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 14px; }
   dialog .btns .spacer { flex: 1; }
+  .bk-actions { margin-top: 14px; display: grid; gap: 8px; }
+  .bk-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .bk-row .btn { width: 100%; padding: 10px 8px; white-space: nowrap; }
+  .bk-foot { margin-top: 6px; }
+  .btn.okline { background: #ecfdf5; color: #065f46; border: 1.5px solid #6ee7b7; }
+  .btn.okline:hover { background: #d1fae5; }
+  .bk-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .linkbtn.danger { color: #a3261d; }
+  .linkbtn.danger:hover { color: #7f1d1d; }
+  @media (max-width: 420px) { .bk-row { grid-template-columns: 1fr; } }
 
   @media (max-width: 480px) {
     header.masthead h1 { font-size: 23px; }
@@ -371,7 +381,7 @@ const CONFIG = {
   header.masthead .kicker { color: var(--ink-400); }
   header.masthead h1 { font-size: 22px; }
   .s:not(.booked) { background: color-mix(in srgb, var(--c) 14%, var(--card)); color: var(--ink-900); border-left: 4px solid var(--c); }
-  .s.booked { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 80%, #000) 0 8px, color-mix(in srgb, var(--c) 64%, #000) 8px 14px); color: #fff; border-left: 4px solid color-mix(in srgb, var(--c) 45%, #000); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .s.booked { background: color-mix(in srgb, var(--c) 72%, #000); color: #fff; border-left: 4px solid color-mix(in srgb, var(--c) 45%, #000); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
   .s.booked small { opacity: .95; }
   .s small { opacity: .8; }
   .chip[aria-pressed="true"] { background: var(--ink-900); color: var(--card); border-color: var(--ink-900); }
@@ -585,7 +595,6 @@ const CONFIG = {
         </div>
         <p class="alert" id="bal-verdict" style="margin:0"></p>
         <div id="match-groups"></div>
-        <p class="small mlegend" style="margin:0"><span class="mchip on">51 y · Debbie</span> found (the control paired with this meditator) &nbsp; <span class="mchip tofind">38 y</span> still to find: call someone of about this age</p>
         <div class="cand">
           <b>Test a candidate before calling</b>
           <select id="cand-sex" aria-label="Candidate sex"><option value="">Sex</option><option value="F">F</option><option value="M">M</option></select>
@@ -764,13 +773,16 @@ const CONFIG = {
       <button class="btn line small" type="button" data-close>Cancel</button>
       <button class="btn main small" id="slot-book" type="button">Book</button>
     </div>
-    <div class="btns" id="btns-booked">
-      <button class="btn danger small" id="slot-cancelbk" type="button">✕ Cancel booking</button>
-      <button class="btn line small" id="slot-move" type="button">📅 Change date</button>
-      <button class="btn line small" id="slot-change" type="button">✎ Change participant</button>
-      <span class="spacer"></span>
-      <button class="btn line small" id="slot-done" type="button"></button>
-      <button class="btn main small" id="slot-save" type="button">Save &amp; close</button>
+    <div class="bk-actions" id="btns-booked">
+      <button class="btn okline small" id="slot-done" type="button"></button>
+      <div class="bk-row">
+        <button class="btn line small" id="slot-move" type="button">📅 Change date</button>
+        <button class="btn line small" id="slot-change" type="button">✎ Change participant</button>
+      </div>
+      <div class="bk-foot">
+        <button class="linkbtn danger" id="slot-cancelbk" type="button">Cancel booking</button>
+        <button class="btn main small" id="slot-save" type="button">Save &amp; close</button>
+      </div>
     </div>
     <div class="btns" id="btns-change">
       <button class="btn line small" id="slot-back" type="button">← Back</button>
@@ -1134,16 +1146,23 @@ const CONFIG = {
           const k = document.createElement("div"); k.className = "blk"; k.style.top = "auto"; k.style.bottom = "4px"; k.textContent = "🚫 " + bl.map((b) => whoBlocked(b) + ": " + b.reason).join(" · "); col.appendChild(k);
         }
       }
-      // Overlapping slots side by side
-      const ds = wk.filter((s) => s.date === d).sort((a, b) => a.start - b.start || P.indexOf(a.p) - P.indexOf(b.p));
-      const groups = []; let cur = null, curEnd = -1;
-      for (const s of ds) { if (!cur || s.start >= curEnd) { cur = []; groups.push(cur); curEnd = s.end; } cur.push(s); curEnd = Math.max(curEnd, s.end); }
-      for (const grp of groups) {
-        const lanes = [];
-        for (const s of grp) { let i = lanes.findIndex((e) => e <= s.start); if (i < 0) { i = lanes.length; lanes.push(0); } lanes[i] = s.end; s._l = i; }
-        for (const s of grp) {
+      // Fixed columns in each day: PPS, CFS, FBI always in this order (overlapping sessions of one task share its column)
+      const ds = wk.filter((s) => s.date === d).sort((a, b) => a.start - b.start);
+      const place = [];
+      const lay = (list, base, span) => {
+        let cur = null, curEnd = -1; const groups = [];
+        for (const s of list) { if (!cur || s.start >= curEnd) { cur = []; groups.push(cur); curEnd = s.end; } cur.push(s); curEnd = Math.max(curEnd, s.end); }
+        for (const grp of groups) {
+          const lanes = [];
+          for (const s of grp) { let i = lanes.findIndex((e) => e <= s.start); if (i < 0) { i = lanes.length; lanes.push(0); } lanes[i] = s.end; s._l = i; }
+          for (const s of grp) place.push([s, base * lanes.length + s._l, span * lanes.length]);
+        }
+      };
+      if (filter === "all") P.forEach((p, i) => lay(ds.filter((s) => s.p.id === p.id), i, P.length)); else lay(ds, 0, 1);
+      {
+        for (const [s, L, K] of place) {
           const el = document.createElement("div"); el.className = "s" + (s.booked ? " booked" : "") + (s.done ? " done" : "") + (coordMode && blocksOn(s.date, s.pid).length ? " onblocked" : "");
-          el.style.setProperty("--c", s.p.couleur); el.style.setProperty("--l", s._l); el.style.setProperty("--k", lanes.length);
+          el.style.setProperty("--c", s.p.couleur); el.style.setProperty("--l", L); el.style.setProperty("--k", K);
           el.style.top = (y(s.start) + 1) + "px"; el.style.height = (y(s.end) - y(s.start) - 2) + "px";
           const who = s.booked ? ((coordNotes[s.pid] || {})[s.rk] || "").trim() : "";
           if (s.booked) { const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = who || "Booked"; if (s.done) { const t = document.createElement("span"); t.className = "tick"; t.textContent = "✓"; nm.appendChild(t); } el.appendChild(nm); }
@@ -2181,7 +2200,7 @@ const CONFIG = {
       const chips = document.createElement("div");
       for (const m of l) {
         const ch = document.createElement("span"); ch.className = "mchip " + (m.ctl ? "on" : "tofind");
-        ch.textContent = m.age + " y" + (G ? " " + m.sexe : "") + (m.ctl ? " · " + m.ctl.name : "");
+        ch.textContent = m.age + " y" + (G ? " " + m.sexe : "") + (m.ctl ? " ✓ " + m.ctl.name + " (" + m.ctl.age + ")" : "");
         ch.title = m.ctl ? "Meditator " + m.age + " y, paired with " + m.ctl.name + " (" + m.ctl.age + " y)" : "Still to find: a " + (G ? "" : (m.sexe === "F" ? "woman " : "man ")) + "of about " + m.age;
         chips.appendChild(ch);
       }
@@ -2192,12 +2211,20 @@ const CONFIG = {
     v.className = "alert " + (all.nc === 0 ? "info" : ok ? "good" : "warn");
     if (all.nc === 0) { v.textContent = G ? "No control with an age yet." : "No control with sex and age yet."; return; }
     if (ok) { v.textContent = "✓ Groups balanced: same numbers, mean ages within ± " + B().maxMeanDiff + " y."; return; }
-    const pr = M.ctl.filter((c) => c.med), gaps = pr.map((c) => Math.abs(c.age - c.med.age));
-    const parts = [];
-    if (Math.abs(all.diff) > B().maxMeanDiff) parts.push("Controls are on average " + f1(Math.abs(all.diff)) + " y " + (all.diff > 0 ? "older" : "younger") + " than the meditators so far (" + f1(all.mc) + " vs " + f1(all.mm) + " y): the ages still to find are mostly " + (all.diff > 0 ? "younger" : "older") + ".");
-    else parts.push("Mean ages are already close (" + f1(all.mc) + " vs " + f1(all.mm) + " y).");
-    if (pr.length) parts.push("Each pair differs by " + f1(mean(gaps)) + " y on average.");
-    v.textContent = parts.join(" ");
+    v.innerHTML = "";
+    for (const [k, label] of G ? [["all", ""], ] : [["F", "Women"], ["M", "Men"]]) {
+      const r = M.bal[k], pr = M.ctl.filter((c) => c.med && (k === "all" || c.sexe === k)), gaps = pr.map((c) => Math.abs(c.age - c.med.age));
+      const them = label ? "the " + (k === "F" ? "women" : "men") + " meditators" : "the meditators";
+      let t;
+      if (!r.nc) t = label + ": no control yet.";
+      else {
+        t = (label ? label + ": controls" : "Controls") + (Math.abs(r.diff) > B().maxMeanDiff
+          ? " are on average " + f1(Math.abs(r.diff)) + " y " + (r.diff > 0 ? "older" : "younger") + " than " + them + " so far (" + f1(r.mc) + " vs " + f1(r.mm) + " y): the ages still to find are mostly " + (r.diff > 0 ? "younger" : "older") + "."
+          : " have a mean age close to " + them + " (" + f1(r.mc) + " vs " + f1(r.mm) + " y).");
+        if (pr.length) t += " Each pair differs by " + f1(mean(gaps)) + " y on average.";
+      }
+      const pEl = document.createElement("p"); pEl.style.margin = "0"; pEl.textContent = t; v.appendChild(pEl);
+    }
   }
   $("add-part").addEventListener("submit", (e) => {
     e.preventDefault();
