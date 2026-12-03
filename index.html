@@ -520,8 +520,13 @@ const CONFIG = {
   .grid .head.blocked { color: #b91c1c; }
   .grid .head .dnote { display: block; margin-top: 3px; font-size: 11.5px; font-weight: 600; font-style: italic; color: #92400e; background: #fef3c7; border-radius: 5px; padding: 1px 4px; white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .grid .head .dun { display: block; margin-top: 3px; font-size: 11.5px; font-weight: 700; color: var(--ink-600); background: #e5e7eb; border-radius: 5px; padding: 1px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seg.addmode button { padding: 8px 12px; }
+  .seg.addmode button[data-m="busy"][aria-pressed="true"] { background: #475569; }
+  .busymode .ghostsel { background: rgba(100,116,139,.25); border-color: #64748b; color: #334155; }
+  .una.mine { pointer-events: auto; cursor: pointer; z-index: 1; }
+  .una.mine:hover { background: repeating-linear-gradient(135deg, rgba(100,116,139,.28) 0 6px, rgba(100,116,139,.1) 6px 12px); }
   .una { position: absolute; left: 0; right: 0; z-index: 0; pointer-events: none; background: repeating-linear-gradient(135deg, rgba(100,116,139,.16) 0 6px, rgba(100,116,139,.05) 6px 12px); border-top: 2px solid #94a3b8; border-bottom: 2px solid #94a3b8; }
-  .una span { position: absolute; left: 3px; bottom: 2px; font: 700 11px var(--font-sans); color: #475569; background: rgba(255,255,255,.85); border-radius: 4px; padding: 0 4px; max-width: calc(100% - 6px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .una span { position: absolute; left: 3px; top: 3px; font: 700 11px/1.25 var(--font-sans); color: #475569; background: rgba(255,255,255,.88); border-radius: 4px; padding: 1px 4px; max-width: calc(100% - 6px); max-height: calc(100% - 6px); overflow: hidden; }
   .dn-box { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 4px 0 6px; font-family: var(--font-sans); }
   .dn-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 4px; }
   .dn-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--cream-50); border-radius: 7px; padding: 5px 8px; font-size: 14.5px; }
@@ -706,6 +711,9 @@ const CONFIG = {
           <button class="btn line small" id="prev" type="button" aria-label="Previous week">←</button>
           <button class="btn line small" id="next" type="button" aria-label="Next week">→</button>
           <h2 id="week-title"></h2>
+          <div class="seg addmode" id="add-mode" role="group" aria-label="What a click on the calendar adds">
+            <button type="button" data-m="avail" aria-pressed="true">✓ Available</button><button type="button" data-m="busy" aria-pressed="false">🙅 Not available</button>
+          </div>
           <button class="btn add" id="add" type="button">+ Add availability</button>
           <details class="menu" id="more">
             <summary class="btn line small">More ▾</summary>
@@ -722,7 +730,7 @@ const CONFIG = {
       <div class="weeks" id="weeks" aria-label="Weeks until end of March"></div>
       <div id="blocked-list" class="blocked-list" hidden></div>
       <div class="legend-team">
-        <span>Click on a day to add one session, drag to add several. Drag a session to move it; click it to change it, add a note (e.g. who helped) or delete it. Participants are booked in Scheduling.</span>
+        <span>Click on a day to add one session, drag to add several. Switch to <b>🙅 Not available</b> to mark times when your team cannot run sessions (click it again later to remove it). Drag a session to move it; click it to change it, add a note or delete it. Participants are booked in Scheduling.</span>
         <span><i id="lg-free"></i>Free</span>
         <span><i style="background:color-mix(in srgb, var(--c) 72%, #000)"></i>Booked</span>
         <span><i style="background:repeating-linear-gradient(135deg, var(--booked) 0 4px, var(--card) 4px 7px)"></i><b style="color:#059669">✓</b> Done</span>
@@ -750,7 +758,7 @@ const CONFIG = {
       <label class="field">End<input type="time" id="b-fin" step="900" required></label>
     </div>
     <label class="field">Repeat every week until (optional)<input type="date" id="b-repeat"></label>
-    <label class="field" id="b-note-box">Session note (optional)<textarea id="b-note" rows="2" maxlength="300" placeholder="e.g. run with the help of an intern, room 2, equipment issue…"></textarea></label>
+    <label class="field" id="b-note-box">Session note (optional)<textarea id="b-note" rows="2" maxlength="300"></textarea></label>
     <p class="sans" id="block-preview" style="font-size:13px;color:var(--ink-600);margin:0 0 6px"></p>
     <p class="error" id="block-error" hidden></p>
     <div class="btns">
@@ -782,7 +790,7 @@ const CONFIG = {
     <div id="slot-alerts"></div>
     <div id="slot-infobox">
       <label class="field" style="margin-top:12px"><span id="slot-info-label">Notes about this participant</span>
-        <textarea id="slot-info" maxlength="500" placeholder="e.g. does not speak French, prefers mornings…"></textarea>
+        <textarea id="slot-info" maxlength="500"></textarea>
       </label>
     </div>
     <div class="btns" id="btns-free">
@@ -823,7 +831,7 @@ const CONFIG = {
       <label class="field">Sex<select id="pp-sex" style="display:block;width:100%;margin-top:4px"><option value="">–</option><option value="F">F</option><option value="M">M</option></select></label>
       <label class="field">Age<input type="number" id="pp-age" min="18" max="99"></label>
     </div>
-    <label class="field">Notes<textarea id="pp-info" maxlength="500" placeholder="e.g. does not speak French…"></textarea></label>
+    <label class="field">Notes<textarea id="pp-info" maxlength="500"></textarea></label>
     <fieldset class="before"><legend>Already done before this app</legend><div id="pp-before"></div></fieldset>
     <p class="error" id="pp-error" hidden></p>
     <div class="btns">
@@ -856,7 +864,7 @@ const CONFIG = {
       <label class="field">Until (optional)<input type="date" id="bd-to"></label>
     </div>
     <label class="field">For<select id="bd-pid" style="display:block;width:100%;margin-top:4px"></select></label>
-    <label class="field">Reason<input type="text" id="bd-reason" maxlength="80" list="bd-reasons" placeholder="e.g. Room unavailable, Holiday" autocomplete="off"></label>
+    <label class="field">Reason<input type="text" id="bd-reason" maxlength="80" list="bd-reasons" autocomplete="off"></label>
     <datalist id="bd-reasons"><option value="Room unavailable"><option value="Holiday"><option value="Equipment unavailable"><option value="Public holiday"><option value="Lab closed"></datalist>
     <div id="bd-alerts"></div>
     <p class="error" id="bd-error" hidden></p>
@@ -871,12 +879,12 @@ const CONFIG = {
   <form method="dialog" onsubmit="return false">
     <h3>Day note and unavailability</h3>
     <label class="field">Day<input type="date" id="dn-date" required></label>
-    <label class="field">Note for this day (everyone sees it)<textarea id="dn-note" rows="2" maxlength="300" placeholder="e.g. new intern starts, fire drill at 10:00…"></textarea></label>
+    <label class="field">Note for this day (everyone sees it)<textarea id="dn-note" rows="2" maxlength="300"></textarea></label>
     <div class="dn-box">
       <b>Unavailable</b> <span class="small">(only a reminder: bookings are still possible)</span>
       <ul id="dn-list" class="dn-list"></ul>
       <div class="dn-add">
-        <input type="text" id="dn-who" maxlength="40" placeholder="Who (e.g. Idil)" aria-label="Who is unavailable" autocomplete="off">
+        <input type="text" id="dn-who" maxlength="40" placeholder="Who" aria-label="Who is unavailable" autocomplete="off">
         <div class="dn-times">
           <input type="time" id="dn-from" step="900" aria-label="From">
           <span>to</span>
@@ -1175,7 +1183,7 @@ const CONFIG = {
       const bl = coordMode ? blocksOn(d, filter === "all" ? null : filter) : [];
       if (bl.length) { h.classList.add("blocked"); const k = document.createElement("span"); k.className = "bk"; k.textContent = "🚫 " + [...new Set(bl.map(whoBlocked))].join(", "); h.appendChild(k); }
       if (coordMode && bl.length) h.title = "Blocked: " + bl.map((b) => whoBlocked(b) + " · " + b.reason).join("; ");
-      if (coordMode) { decorateDay(h, null, d); h.addEventListener("click", () => openDay(d)); }
+      if (coordMode) { decorateDay(h, null, d, null, 0, 0, (u) => !u.pid || filter === "all" || filter === u.pid ? {} : null); h.addEventListener("click", () => openDay(d)); }
       g.appendChild(h);
     }
     const hours = document.createElement("div"); hours.className = "hours"; hours.style.height = H + "px";
@@ -1191,7 +1199,11 @@ const CONFIG = {
           const k = document.createElement("div"); k.className = "blk"; k.style.top = "auto"; k.style.bottom = "4px"; k.textContent = "🚫 " + bl.map((b) => whoBlocked(b) + ": " + b.reason).join(" · "); col.appendChild(k);
         }
       }
-      if (coordMode) decorateDay(document.createElement("div"), col, d, y, lo, hi);
+      if (coordMode) decorateDay(document.createElement("div"), col, d, y, lo, hi, (u) => {
+        if (!u.pid) return {};
+        if (filter === "all") { const i = P.findIndex((p) => p.id === u.pid); return { left: "calc(" + i + " * 100% / " + P.length + ")", width: "calc(100% / " + P.length + ")" }; }
+        return filter === u.pid ? {} : null;
+      });
       // Fixed columns in each day: PPS, CFS, FBI always in this order (overlapping sessions of one task share its column)
       const ds = wk.filter((s) => s.date === d).sort((a, b) => a.start - b.start);
       const place = [];
@@ -1421,7 +1433,7 @@ const CONFIG = {
       if (bl.length) { h.classList.add("blocked"); const k = document.createElement("span"); k.className = "bk"; k.textContent = "🚫 Blocked"; h.appendChild(k); }
       h.title = bl.length ? "Blocked: " + bl.map((b) => b.reason).join(", ") : "Click to block this day";
       if (inRange(d)) h.addEventListener("click", () => openDays(d));
-      decorateDay(h, null, d); h.title = h.title.replace("Click to add a note or an unavailability", bl.length ? "" : "Click to block this day").trim();
+      decorateDay(h, null, d, null, 0, 0, (u) => !u.pid || u.pid === me ? {} : null); h.title = h.title.replace("Click to add a note or an unavailability", bl.length ? "" : "Click to block this day").trim();
       g.appendChild(h);
     }
     const H = px(DAY1);
@@ -1436,7 +1448,13 @@ const CONFIG = {
         col.classList.add("blocked");
         const k = document.createElement("div"); k.className = "blk"; k.textContent = "🚫 " + dayBl.map((b) => b.reason).join(" · "); col.appendChild(k);
       }
-      decorateDay(document.createElement("div"), col, d, px, DAY0, DAY1);
+      decorateDay(document.createElement("div"), col, d, px, DAY0, DAY1, (u) => !u.pid || u.pid === me ? {} : null, (u, b) => {
+        if (u.pid !== me) return false;
+        b.title = "Not available " + hm(u.start) + "–" + hm(u.end) + ". Click to remove.";
+        b.addEventListener("pointerdown", (e) => e.stopPropagation());
+        b.addEventListener("click", (e) => { e.stopPropagation(); confirmBox("Remove this time?", byId[me].code + " not available: " + when(d, u.start, u.end), "Remove", () => { store.set("public/jours/" + d + "/indispo/" + u.id, null); logChange(me, "🙅 Removed: " + byId[me].code + " not available " + when(d, u.start, u.end)); }); });
+        return true;
+      });
       lanes(daySlots);
       for (const s of daySlots) {
         const el = document.createElement("button"); el.type = "button"; el.className = "s" + (s.booked ? " booked" : ""); el.dataset.k = s.key;
@@ -1621,7 +1639,24 @@ const CONFIG = {
     const ss = fit(st, debut, fin);
     return ss.length ? ss : [[debut, Math.min(24 * 60, debut + dur)]];
   }
+  let addMode = "avail";
+  function setAddMode(m) {
+    addMode = m;
+    for (const b of $("add-mode").children) b.setAttribute("aria-pressed", String(b.dataset.m === m));
+    $("add").textContent = m === "busy" ? "+ Add not available" : "+ Add availability";
+    $("view-team").classList.toggle("busymode", m === "busy");
+  }
+  $("add-mode").addEventListener("click", (e) => { const b = e.target.closest("button[data-m]"); if (b) setAddMode(b.dataset.m); });
+  function addBusy(dates, a, z) {
+    for (const d of dates) store.set("public/jours/" + d + "/indispo/" + uid(), { who: byId[me].code, pid: me, start: a, end: z });
+    logChange(me, "🙅 " + byId[me].code + " not available: " + shortDay(dates[0]) + ", " + hm(a) + "–" + hm(z) + (dates.length > 1 ? " (every week, " + dates.length + " days)" : ""));
+  }
   function addBlock(date, debut, fin) {
+    if (addMode === "busy") {
+      if (fin - debut >= 30) addBusy([date], debut, fin);
+      else openBlock({ date, debut, fin: Math.min(DAY1, debut + 60) });
+      return;
+    }
     const ss = sessionsFor(debut, fin), upd = {};
     for (const [a, z] of ss) upd[uid()] = { date, debut: a, fin: z, s: true };
     store.update("public/" + me + "/plages", upd);
@@ -1643,8 +1678,10 @@ const CONFIG = {
   let editing = null;
   function openBlock(b) {
     editing = b;
-    $("block-title").textContent = b.id ? byId[me].code + " session · " + (b.booked ? (b.done ? "done" : "booked") : "free") : "Add availability";
-    $("block-sub").textContent = b.id ? "Change the day or times of this session, add a note, or delete it." : "The times you enter are split into sessions of the task duration.";
+    const busy = addMode === "busy" && !b.id;
+    $("b-note-box").closest("form").classList.toggle("busy", busy);
+    $("block-title").textContent = busy ? byId[me].code + " not available" : b.id ? byId[me].code + " session · " + (b.booked ? (b.done ? "done" : "booked") : "free") : "Add availability";
+    $("block-sub").textContent = busy ? "Times when the " + byId[me].code + " team cannot run sessions. Shown in grey in Scheduling, so nobody is booked then. It does not delete your free sessions." : b.id ? "Change the day or times of this session, add a note, or delete it." : "The times you enter are split into sessions of the task duration.";
     $("block-who").hidden = !b.booked;
     $("block-who").textContent = b.booked ? "Booked for " + (b.who || "a participant") + ". Changing the times keeps the booking. To delete this session, the booking must first be cancelled in Scheduling." : "";
     $("b-date").value = b.date || week; $("b-date").min = today; $("b-date").max = CONFIG.fin;
@@ -1661,6 +1698,7 @@ const CONFIG = {
     openBlock({ date: d, debut: 540, fin: Math.min(DAY1, 540 + (+st.duree || 60)) });
   });
   function preview() {
+    if (addMode === "busy" && !(editing && editing.id)) { $("block-preview").textContent = ""; return; }
     const debut = fromTime($("b-debut").value), fin = fromTime($("b-fin").value);
     if (debut == null || fin == null || fin <= debut) { $("block-preview").textContent = ""; return; }
     if (editing && editing.id) { $("block-preview").textContent = ""; return; }
@@ -1675,6 +1713,12 @@ const CONFIG = {
     const err = (t) => { $("block-error").textContent = t; $("block-error").hidden = false; };
     if (!date || debut == null || fin == null) return err("Enter the day, start and end.");
     if (fin <= debut) return err("The end must be after the start.");
+    if (addMode === "busy" && !editing.id) {
+      const ds = [date]; if (rep) for (let d = addDays(date, 7); d <= rep && d <= CONFIG.fin; d = addDays(d, 7)) ds.push(d);
+      addBusy(ds, debut, fin); $("dlg-block").close();
+      if (mondayOf(date) !== week) { week = mondayOf(date); renderTeam(); }
+      return;
+    }
     const note = editing.id ? $("b-note").value.trim() : "";
     if (editing.id && date === editing.date && debut === +editing.debut && fin === +editing.fin) {
       if (note !== (editing.note || "")) {
@@ -1763,7 +1807,7 @@ const CONFIG = {
   // Problems with booking <name> on slot <s> (ignoring the slot itself).
   function conflicts(name, s, ignoreKey) {
     const out = { bad: [], warn: [], info: [] };
-    for (const u of unavOn(s.date)) if (u.start == null || (u.start < s.end && s.start < u.end)) out.warn.push(unavTxt(u) + ": marked unavailable.");
+    for (const u of unavOn(s.date)) if ((!u.pid || u.pid === s.pid) && (u.start == null || (u.start < s.end && s.start < u.end))) out.warn.push(unavTxt(u) + ": marked unavailable.");
     if (dayNote(s.date)) out.info.push("📝 Note for this day: " + dayNote(s.date));
     const nm = name.trim(); if (!nm) return out;
     const person = people().get(pkey(nm)) || { name: nm, rec: {}, list: [] };
@@ -2308,7 +2352,7 @@ const CONFIG = {
     const v = personOpen, nn = $("pp-name").value.trim(), nk = pkey(nn);
     const err = (t) => { $("pp-error").textContent = t; $("pp-error").hidden = false; };
     if (!nk) return err("Enter a first name.");
-    if (nk !== v.key && people().has(nk)) return err("There is already a participant called " + people().get(nk).name + ". Add an initial to tell them apart (e.g. Marie L.).");
+    if (nk !== v.key && people().has(nk)) return err("There is already a participant called " + people().get(nk).name + ". Add the initial of the last name to tell them apart.");
     const before = {}; $("pp-before").querySelectorAll("input").forEach((cb) => { if (cb.checked && !cb.disabled) before[cb.dataset.pid] = true; });
     const rec = Object.assign({}, v.rec, { name: nn, sexe: $("pp-sex").value || null, age: +$("pp-age").value || null, info: $("pp-info").value.trim() || null, before: Object.keys(before).length ? before : null });
     const oldBefore = Object.keys(v.rec.before || {}).filter((k) => v.rec.before[k]).sort().join(","), newBefore = Object.keys(before).sort().join(",");
@@ -2614,14 +2658,14 @@ const CONFIG = {
   const joursData = () => (coordMode ? pubData.jours : teamJours) || {};
   const dayNote = (d) => ((joursData()[d] || {}).note || "").trim();
   const unavOn = (d) => Object.entries((joursData()[d] || {}).indispo || {}).map(([id, u]) => Object.assign({ id }, u)).sort((a, b) => (a.start == null ? -1 : a.start) - (b.start == null ? -1 : b.start));
-  const unavTxt = (u) => u.who + (u.start == null ? " (all day)" : " " + hm(u.start) + "–" + hm(u.end));
+  const unavTxt = (u) => u.who + (u.pid ? " not available" : "") + (u.start == null ? " (all day)" : " " + hm(u.start) + "–" + hm(u.end));
   function watchJours() {
     if (joursWatching) return; joursWatching = true;
     store.ensureAuth().then(() => store.watch("public/jours", (d) => { teamJours = d || {}; if (me) renderTeam(); if ($("dlg-day").open) renderDayList(); }));
   }
   // Header of a day: note + all-day unavailability. Column: grey band for timed unavailability.
-  function decorateDay(h, col, d, y, lo, hi) {
-    const n = dayNote(d), un = unavOn(d);
+  function decorateDay(h, col, d, y, lo, hi, pos, onBand) {
+    const n = dayNote(d), un = unavOn(d).filter((u) => !pos || pos(u) !== null);
     if (n) { const e = document.createElement("span"); e.className = "dnote"; e.textContent = "📝 " + n; h.appendChild(e); }
     const allDay = un.filter((u) => u.start == null);
     if (allDay.length) { const e = document.createElement("span"); e.className = "dun"; e.textContent = "🙅 " + allDay.map((u) => u.who).join(", "); h.appendChild(e); }
@@ -2632,6 +2676,8 @@ const CONFIG = {
       if (u.start == null) continue;
       const a = Math.max(lo, u.start), z = Math.min(hi, u.end); if (z <= a) continue;
       const b = document.createElement("div"); b.className = "una"; b.style.top = y(a) + "px"; b.style.height = (y(z) - y(a)) + "px";
+      const pl = pos ? pos(u) : null; if (pl && pl.left != null) { b.style.left = pl.left; b.style.right = "auto"; b.style.width = pl.width; }
+      if (onBand && onBand(u, b)) b.classList.add("mine");
       const t = document.createElement("span"); t.textContent = "🙅 " + unavTxt(u); b.appendChild(t); b.title = "Unavailable: " + unavTxt(u);
       col.appendChild(b);
     }
@@ -2749,7 +2795,7 @@ const CONFIG = {
     const err = (t) => { $("bd-error").textContent = t; $("bd-error").hidden = false; };
     if (!from) return err("Choose the first day.");
     if (to && to < from) return err("The last day must be after the first day.");
-    if (!reason) return err("Write the reason (e.g. Room unavailable).");
+    if (!reason) return err("Write the reason.");
     const b = { from, to: to && to !== from ? to : null, pid, reason, by: coordMode ? "Scheduling" : byId[me].code, ts: Date.now() };
     store.set("public/blocages/" + uid(), b);
     logChange(pid === "all" ? null : pid, "🚫 " + whoBlocked(b) + " blocked " + rangeTxt(b) + ": " + reason, "block");
