@@ -63,6 +63,8 @@ const CONFIG = {
   ],
   // Group balance targets: mean age difference (years) and minimum p-value for means and variances
   equilibre: { maxMeanDiff: 2, minP: 0.5 },
+  // Number of controls to recruit (29 meditators + a few spare in case of drop-outs).
+  objectif: 32,
   paradigmes: [
     { id: "pps", code: "PPS", nom: "PPS", description: "Computer tasks about consciousness.",
       couleur: "#7c3aed", defauts: { duree: 180, ecart: 0 } },
@@ -516,6 +518,20 @@ const CONFIG = {
   .col .blk { position: absolute; top: 4px; left: 4px; right: 4px; z-index: 4; background: #fde8e8; color: #9b1c1c; border: 1px solid #f3b1b1; font-size: 11.5px; font-weight: 700; line-height: 1.3; border-radius: 6px; padding: 3px 6px; pointer-events: none; }
   .grid .head { cursor: pointer; } .grid .head:hover { background: var(--cream-100); }
   .grid .head.blocked { color: #b91c1c; }
+  .grid .head .dnote { display: block; margin-top: 3px; font-size: 11.5px; font-weight: 600; font-style: italic; color: #92400e; background: #fef3c7; border-radius: 5px; padding: 1px 4px; white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .grid .head .dun { display: block; margin-top: 3px; font-size: 11.5px; font-weight: 700; color: var(--ink-600); background: #e5e7eb; border-radius: 5px; padding: 1px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .una { position: absolute; left: 0; right: 0; z-index: 0; pointer-events: none; background: repeating-linear-gradient(135deg, rgba(100,116,139,.16) 0 6px, rgba(100,116,139,.05) 6px 12px); border-top: 2px solid #94a3b8; border-bottom: 2px solid #94a3b8; }
+  .una span { position: absolute; left: 3px; bottom: 2px; font: 700 11px var(--font-sans); color: #475569; background: rgba(255,255,255,.85); border-radius: 4px; padding: 0 4px; max-width: calc(100% - 6px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dn-box { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 4px 0 6px; font-family: var(--font-sans); }
+  .dn-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 4px; }
+  .dn-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--cream-50); border-radius: 7px; padding: 5px 8px; font-size: 14.5px; }
+  .dn-list li.none { background: none; padding: 0; color: var(--ink-400); }
+  .dn-add { display: grid; gap: 6px; }
+  .dn-times { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .dn-times input[type=time] { width: 128px; }
+  .dn-times input:disabled { opacity: .4; }
+  .dn-times #dn-add { margin-left: auto; }
+  .dn-all { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; }
   .grid .head .bk { display: block; font-size: 11px; font-weight: 700; color: #b91c1c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .s.onblocked { outline: 2px solid #dc2626; outline-offset: -2px; }
   .blocked-list { font-family: var(--font-sans); background: #fde8e8; color: #9b1c1c; border: 1.5px solid #f3b1b1; border-radius: 10px; padding: 10px 14px; margin: 0 0 12px; font-size: 14.5px; }
@@ -588,7 +604,7 @@ const CONFIG = {
       </div>
       <div class="card tools" id="matching">
         <div class="tools-row" style="margin:0">
-          <h2 style="margin:0">Matching with the meditators</h2>
+          <h2 style="margin:0" id="match-title">Matching with the meditators</h2>
           <div class="seg" id="bal-mode" role="group" aria-label="Match controls">
             <button type="button" data-mode="sex">By sex</button><button type="button" data-mode="group">Whole group</button>
           </div>
@@ -696,6 +712,7 @@ const CONFIG = {
             <div class="menu-list">
               <button type="button" id="copy-week">Copy this week…</button>
               <button type="button" id="block-days">🚫 Block days…</button>
+              <button type="button" id="day-note">🙅 Unavailability or day note…</button>
               <button type="button" id="clear-week" class="danger">Clear this week…</button>
             </div>
           </details>
@@ -846,6 +863,33 @@ const CONFIG = {
     <div class="btns">
       <button class="btn line small" type="button" data-close>Cancel</button>
       <button class="btn danger small" id="bd-go" type="button">🚫 Block</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-day">
+  <form method="dialog" onsubmit="return false">
+    <h3>Day note and unavailability</h3>
+    <label class="field">Day<input type="date" id="dn-date" required></label>
+    <label class="field">Note for this day (everyone sees it)<textarea id="dn-note" rows="2" maxlength="300" placeholder="e.g. new intern starts, fire drill at 10:00…"></textarea></label>
+    <div class="dn-box">
+      <b>Unavailable</b> <span class="small">(only a reminder: bookings are still possible)</span>
+      <ul id="dn-list" class="dn-list"></ul>
+      <div class="dn-add">
+        <input type="text" id="dn-who" maxlength="40" placeholder="Who (e.g. Idil)" aria-label="Who is unavailable" autocomplete="off">
+        <div class="dn-times">
+          <input type="time" id="dn-from" step="900" aria-label="From">
+          <span>to</span>
+          <input type="time" id="dn-to" step="900" aria-label="To">
+          <label class="dn-all"><input type="checkbox" id="dn-allday"> All day</label>
+          <button class="btn line small" id="dn-add" type="button">+ Add</button>
+        </div>
+      </div>
+      <p class="error" id="dn-error" hidden></p>
+    </div>
+    <div class="btns">
+      <button class="btn line small" type="button" data-close>Close</button>
+      <button class="btn main small" id="dn-save" type="button">Save note &amp; close</button>
     </div>
   </form>
 </dialog>
@@ -1131,6 +1175,7 @@ const CONFIG = {
       const bl = coordMode ? blocksOn(d, filter === "all" ? null : filter) : [];
       if (bl.length) { h.classList.add("blocked"); const k = document.createElement("span"); k.className = "bk"; k.textContent = "🚫 " + [...new Set(bl.map(whoBlocked))].join(", "); h.appendChild(k); }
       if (coordMode && bl.length) h.title = "Blocked: " + bl.map((b) => whoBlocked(b) + " · " + b.reason).join("; ");
+      if (coordMode) { decorateDay(h, null, d); h.addEventListener("click", () => openDay(d)); }
       g.appendChild(h);
     }
     const hours = document.createElement("div"); hours.className = "hours"; hours.style.height = H + "px";
@@ -1146,6 +1191,7 @@ const CONFIG = {
           const k = document.createElement("div"); k.className = "blk"; k.style.top = "auto"; k.style.bottom = "4px"; k.textContent = "🚫 " + bl.map((b) => whoBlocked(b) + ": " + b.reason).join(" · "); col.appendChild(k);
         }
       }
+      if (coordMode) decorateDay(document.createElement("div"), col, d, y, lo, hi);
       // Fixed columns in each day: PPS, CFS, FBI always in this order (overlapping sessions of one task share its column)
       const ds = wk.filter((s) => s.date === d).sort((a, b) => a.start - b.start);
       const place = [];
@@ -1254,7 +1300,7 @@ const CONFIG = {
 
   function startTeam() {
     $("demo-banner").hidden = !DEMO;
-    watchHistory(); watchBlocks();
+    watchHistory(); watchBlocks(); watchJours();
     if (teamStarted) return; teamStarted = true;
     const pick = $("pick");
     for (const p of P) {
@@ -1375,6 +1421,7 @@ const CONFIG = {
       if (bl.length) { h.classList.add("blocked"); const k = document.createElement("span"); k.className = "bk"; k.textContent = "🚫 Blocked"; h.appendChild(k); }
       h.title = bl.length ? "Blocked: " + bl.map((b) => b.reason).join(", ") : "Click to block this day";
       if (inRange(d)) h.addEventListener("click", () => openDays(d));
+      decorateDay(h, null, d); h.title = h.title.replace("Click to add a note or an unavailability", bl.length ? "" : "Click to block this day").trim();
       g.appendChild(h);
     }
     const H = px(DAY1);
@@ -1389,6 +1436,7 @@ const CONFIG = {
         col.classList.add("blocked");
         const k = document.createElement("div"); k.className = "blk"; k.textContent = "🚫 " + dayBl.map((b) => b.reason).join(" · "); col.appendChild(k);
       }
+      decorateDay(document.createElement("div"), col, d, px, DAY0, DAY1);
       lanes(daySlots);
       for (const s of daySlots) {
         const el = document.createElement("button"); el.type = "button"; el.className = "s" + (s.booked ? " booked" : ""); el.dataset.k = s.key;
@@ -1676,7 +1724,7 @@ const CONFIG = {
   const recOf = (name) => partsData()[pkey(name)];
   const nameOf = (name) => { const r = recOf(name); return (r && r.name) || String(name || "").trim(); };
   const closeOn = (d) => d.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => d.close()));
-  ["dlg-slot", "dlg-part", "dlg-confirm", "dlg-clear", "dlg-days"].forEach((id) => closeOn($(id)));
+  ["dlg-slot", "dlg-part", "dlg-confirm", "dlg-clear", "dlg-days", "dlg-day"].forEach((id) => closeOn($(id)));
 
   function allBookings() {
     const out = [];
@@ -1715,6 +1763,8 @@ const CONFIG = {
   // Problems with booking <name> on slot <s> (ignoring the slot itself).
   function conflicts(name, s, ignoreKey) {
     const out = { bad: [], warn: [], info: [] };
+    for (const u of unavOn(s.date)) if (u.start == null || (u.start < s.end && s.start < u.end)) out.warn.push(unavTxt(u) + ": marked unavailable.");
+    if (dayNote(s.date)) out.info.push("📝 Note for this day: " + dayNote(s.date));
     const nm = name.trim(); if (!nm) return out;
     const person = people().get(pkey(nm)) || { name: nm, rec: {}, list: [] };
     const others = person.list.filter((b) => !(b.pid === s.pid && (b.key === s.rk || b.key === ignoreKey)));
@@ -1954,7 +2004,7 @@ const CONFIG = {
   function balanceOf(ctlAges, medAges) {
     const r = { nc: ctlAges.length, nm: medAges.length, mc: ctlAges.length ? mean(ctlAges) : NaN, mm: mean(medAges), sc: sdev(ctlAges), sm: sdev(medAges) };
     r.diff = r.mc - r.mm; r.pMean = welchP(ctlAges, medAges); r.pVar = leveneP(ctlAges, medAges);
-    r.ok = r.nc === r.nm && Math.abs(r.diff) <= B().maxMeanDiff && r.pMean > B().minP && r.pVar > B().minP;
+    r.ok = r.nc >= r.nm && Math.abs(r.diff) <= B().maxMeanDiff && r.pMean > B().minP && r.pVar > B().minP;
     return r;
   }
   // Best 1-to-1 pairing in one sex: keeps age order, minimises the total age gap (optimal in 1D).
@@ -2017,7 +2067,7 @@ const CONFIG = {
     const t = $("bal-body"), G = byGroup(); t.innerHTML = "";
     for (const [k, label] of [["F", "Women"], ["M", "Men"], ["all", "All"]]) {
       const r = M.bal[k], tr = document.createElement("tr");
-      const okN = r.nc === r.nm, okD = Math.abs(r.diff) <= B().maxMeanDiff, okM = r.pMean > B().minP, okV = r.pVar > B().minP;
+      const okN = r.nc >= r.nm, okD = Math.abs(r.diff) <= B().maxMeanDiff, okM = r.pMean > B().minP, okV = r.pVar > B().minP;
       const ms = (m, sd) => isNaN(m) ? "–" : f1(m) + (isNaN(sd) ? "" : " ± " + f1(sd));
       const cells = [[label], [r.nc + " / " + r.nm, okN], [ms(r.mc, r.sc)], [ms(r.mm, r.sm)], [isNaN(r.diff) ? "–" : (r.diff > 0 ? "+" : "") + f1(r.diff) + " y", okD], [fp(r.pMean), okM], [fp(r.pVar), okV]];
       cells.forEach(([txt, ok], i) => { const td = document.createElement(i ? "td" : "th"); td.textContent = txt; if (ok !== undefined && r.nc) td.className = ok ? "good" : "bad"; tr.appendChild(td); });
@@ -2075,9 +2125,9 @@ const CONFIG = {
       if (doneCount(v) === P.length) full++;
       if (!v.rec.sexe || !+v.rec.age) missingInfo++;
     }
-    // Still to recruit = number of meditators minus participants who already have at least one session (planned, done or done before)
+    // Still to recruit = target (CONFIG.objectif, 32) minus participants who already have at least one session (planned, done or done before)
     const recruited = [...pm.values()].filter((v) => v.list.length || (v.rec.before && P.some((p) => v.rec.before[p.id]))).length;
-    const M = matchAll(), miss = Math.max(0, CONFIG.meditants.length - recruited);
+    const target = CONFIG.objectif || CONFIG.meditants.length, M = matchAll(), miss = Math.max(0, target - recruited);
     $("stats").innerHTML = "";
     for (const [n, l, warn] of [[pm.size, "participants"], [planned, "sessions planned"], [doneN, "sessions done"], [full, "completed all 3"], [miss, "still to recruit"], [missingInfo, "sex / age to fill in", true]]) {
       if (warn && !n) continue;
@@ -2206,11 +2256,13 @@ const CONFIG = {
       }
       row.appendChild(chips); box.appendChild(row);
     }
+    const tg = CONFIG.objectif || meds.length;
+    $("match-title").textContent = "Matching with the " + meds.length + " meditators" + (tg > meds.length ? " · target " + tg + " controls (" + (tg - meds.length) + " spare)" : "");
     // Plain-language verdict
     const all = M.bal.all, v = $("bal-verdict"), ok = G ? all.ok : M.bal.F.ok && M.bal.M.ok && all.ok;
     v.className = "alert " + (all.nc === 0 ? "info" : ok ? "good" : "warn");
     if (all.nc === 0) { v.textContent = G ? "No control with an age yet." : "No control with sex and age yet."; return; }
-    if (ok) { v.textContent = "✓ Groups balanced: same numbers, mean ages within ± " + B().maxMeanDiff + " y."; return; }
+    if (ok) { v.textContent = "✓ Groups balanced: every meditator has a control, mean ages within ± " + B().maxMeanDiff + " y."; return; }
     v.innerHTML = "";
     for (const [k, label] of G ? [["all", ""], ] : [["F", "Women"], ["M", "Men"]]) {
       const r = M.bal[k], pr = M.ctl.filter((c) => c.med && (k === "all" || c.sexe === k)), gaps = pr.map((c) => Math.abs(c.age - c.med.age));
@@ -2511,7 +2563,7 @@ const CONFIG = {
     const rnd = (v, d) => isNaN(v) ? "" : +v.toFixed(d);
     for (const [k, l] of [["F", "Women"], ["M", "Men"], ["all", "All"]]) { const r = M.bal[k]; bs.addRow([l, r.nc, r.nm, rnd(r.mc, 1), rnd(r.sc, 1), rnd(r.mm, 1), rnd(r.sm, 1), rnd(r.diff, 1), rnd(r.pMean, 3), rnd(r.pVar, 3)]); }
     bs.addRow([]); bs.addRow(["Balance computed " + (byGroup() ? "on the whole group (sexes pooled): the All row is the one that counts." : "by sex: women and men must each be balanced.")]);
-    bs.addRow(["Target: same numbers, |difference of means| ≤ " + B().maxMeanDiff + " y, p > " + B().minP + " for means and variances."]);
+    bs.addRow(["Target: at least as many controls as meditators, |difference of means| ≤ " + B().maxMeanDiff + " y, p > " + B().minP + " for means and variances."]);
     wb.views = [{ activeTab: 1 }];
     logChange(null, "Exported the recruitment file to Excel", "app");
     return wb.xlsx.writeBuffer();
@@ -2555,6 +2607,77 @@ const CONFIG = {
     const n = Object.keys(upd).length;
     if (n) { store.update("public/" + me + "/plages", upd); logChange(me, "➕ Copied the week of " + shortDay(week) + " to the following weeks until " + shortDay(until) + " (" + n + " sessions added)"); }
     $("dlg-copy").close();
+  });
+
+  /* ----- Day notes and unavailability: public/jours/<date> = { note, indispo: { <id>: { who, start, end } } } (start/end in minutes, none = all day) ----- */
+  let teamJours = {}, joursWatching = false;
+  const joursData = () => (coordMode ? pubData.jours : teamJours) || {};
+  const dayNote = (d) => ((joursData()[d] || {}).note || "").trim();
+  const unavOn = (d) => Object.entries((joursData()[d] || {}).indispo || {}).map(([id, u]) => Object.assign({ id }, u)).sort((a, b) => (a.start == null ? -1 : a.start) - (b.start == null ? -1 : b.start));
+  const unavTxt = (u) => u.who + (u.start == null ? " (all day)" : " " + hm(u.start) + "–" + hm(u.end));
+  function watchJours() {
+    if (joursWatching) return; joursWatching = true;
+    store.ensureAuth().then(() => store.watch("public/jours", (d) => { teamJours = d || {}; if (me) renderTeam(); if ($("dlg-day").open) renderDayList(); }));
+  }
+  // Header of a day: note + all-day unavailability. Column: grey band for timed unavailability.
+  function decorateDay(h, col, d, y, lo, hi) {
+    const n = dayNote(d), un = unavOn(d);
+    if (n) { const e = document.createElement("span"); e.className = "dnote"; e.textContent = "📝 " + n; h.appendChild(e); }
+    const allDay = un.filter((u) => u.start == null);
+    if (allDay.length) { const e = document.createElement("span"); e.className = "dun"; e.textContent = "🙅 " + allDay.map((u) => u.who).join(", "); h.appendChild(e); }
+    const tips = [n ? "Note: " + n : "", un.length ? "Unavailable: " + un.map(unavTxt).join("; ") : ""].filter(Boolean);
+    h.title = (h.title ? h.title + "\n" : "") + (tips.length ? tips.join("\n") + "\n" : "") + "Click to add a note or an unavailability";
+    if (!col) return;
+    for (const u of un) {
+      if (u.start == null) continue;
+      const a = Math.max(lo, u.start), z = Math.min(hi, u.end); if (z <= a) continue;
+      const b = document.createElement("div"); b.className = "una"; b.style.top = y(a) + "px"; b.style.height = (y(z) - y(a)) + "px";
+      const t = document.createElement("span"); t.textContent = "🙅 " + unavTxt(u); b.appendChild(t); b.title = "Unavailable: " + unavTxt(u);
+      col.appendChild(b);
+    }
+  }
+  $("day-note").addEventListener("click", () => openDay(week > today ? week : today));
+  function openDay(date) {
+    $("dn-date").value = date || today; $("dn-date").max = CONFIG.fin;
+    $("dn-error").hidden = true; $("dn-who").value = ""; $("dn-from").value = ""; $("dn-to").value = ""; $("dn-allday").checked = false; syncAllDay();
+    renderDayList(); $("dlg-day").showModal();
+  }
+  function renderDayList() {
+    const d = $("dn-date").value;
+    if (document.activeElement !== $("dn-note")) $("dn-note").value = d ? dayNote(d) : "";
+    const ul = $("dn-list"); ul.innerHTML = "";
+    const un = d ? unavOn(d) : [];
+    if (!un.length) { const li = document.createElement("li"); li.className = "none"; li.textContent = "Nobody marked unavailable on this day."; ul.appendChild(li); }
+    for (const u of un) {
+      const li = document.createElement("li"); const sp = document.createElement("span"); sp.textContent = "🙅 " + unavTxt(u); li.appendChild(sp);
+      const x = document.createElement("button"); x.type = "button"; x.className = "linkbtn danger"; x.textContent = "Remove";
+      x.addEventListener("click", () => { store.set("public/jours/" + d + "/indispo/" + u.id, null); logChange(null, "🙅 Unavailability removed: " + unavTxt(u) + ", " + shortDay(d)); setTimeout(renderDayList, 50); });
+      li.appendChild(x); ul.appendChild(li);
+    }
+  }
+  function syncAllDay() { const a = $("dn-allday").checked; $("dn-from").disabled = a; $("dn-to").disabled = a; }
+  $("dn-allday").addEventListener("change", syncAllDay);
+  $("dn-date").addEventListener("change", () => { $("dn-note").blur(); renderDayList(); });
+  const toMin = (v) => { if (!v) return null; const [h, m] = v.split(":").map(Number); return h * 60 + m; };
+  $("dn-add").addEventListener("click", () => {
+    const d = $("dn-date").value, who = $("dn-who").value.trim(), all = $("dn-allday").checked, a = toMin($("dn-from").value), z = toMin($("dn-to").value), err = $("dn-error");
+    err.hidden = true;
+    if (!d) { err.textContent = "Choose a day."; err.hidden = false; return; }
+    if (!who) { err.textContent = "Write who is unavailable."; err.hidden = false; $("dn-who").focus(); return; }
+    if (!all && (a == null || z == null || z <= a)) { err.textContent = "Give a start and an end time, or tick All day."; err.hidden = false; return; }
+    const u = all ? { who } : { who, start: a, end: z };
+    store.set("public/jours/" + d + "/indispo/" + uid(), u);
+    logChange(null, "🙅 Unavailable: " + unavTxt(u) + ", " + shortDay(d));
+    $("dn-who").value = ""; $("dn-from").value = ""; $("dn-to").value = ""; $("dn-allday").checked = false; syncAllDay();
+    setTimeout(renderDayList, 50);
+  });
+  $("dn-save").addEventListener("click", () => {
+    const d = $("dn-date").value, v = $("dn-note").value.trim();
+    if (d && v !== dayNote(d)) {
+      store.set("public/jours/" + d + "/note", v || null);
+      logChange(null, v ? "📝 Day note for " + shortDay(d) + ": " + v : "📝 Day note removed for " + shortDay(d));
+    }
+    $("dlg-day").close();
   });
 
   /* ----- Blocked days: public/blocages/<id> = { from, to, pid ("pps" … or "all"), reason, by, ts } ----- */
