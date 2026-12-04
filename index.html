@@ -415,6 +415,18 @@ const CONFIG = {
   .teamhead .who { font-size: 26px; font-weight: 800; display: flex; align-items: center; gap: 10px; align-self: center; }
   .teamhead .who::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
   .teamhead .tsum { color: var(--ink-600); font-size: 15px; }
+  .help { margin-left: auto; position: relative; align-self: center; }
+  .help > summary { list-style: none; cursor: pointer; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--card); display: grid; place-items: center; font: 800 17px var(--font-sans); color: var(--ink-600); }
+  .help > summary::-webkit-details-marker { display: none; }
+  .help[open] > summary { background: var(--ink-900); color: var(--card); border-color: var(--ink-900); }
+  .help-pop { position: absolute; right: 0; top: 42px; z-index: 30; width: min(380px, calc(100vw - 32px)); background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.15); padding: 12px 14px; font: 14px/1.45 var(--font-sans); color: var(--ink-900); }
+  .help-pop p { margin: 0 0 8px; } .help-pop p:last-child { margin: 0; color: var(--ink-600); }
+  .help-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--ink-600); }
+  .help-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .help-legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; }
+  input.born { width: 96px; }
+  input.born.bad { border-color: #dc2626; background: #fef2f2; }
+  .ageout { margin-left: 8px; font-weight: 700; color: var(--ink-900); white-space: nowrap; }
   .linkbtn { border: 0; background: none; padding: 2px 4px; font: 600 14px var(--font-sans); color: var(--ink-600); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .linkbtn:hover { color: var(--ink-900); }
   .teamtools { display: grid; gap: 4px; padding: 10px 14px; margin-bottom: 10px; }
@@ -520,9 +532,15 @@ const CONFIG = {
   .grid .head.blocked { color: #b91c1c; }
   .grid .head .dnote { display: block; margin-top: 3px; font-size: 11.5px; font-weight: 600; font-style: italic; color: #92400e; background: #fef3c7; border-radius: 5px; padding: 1px 4px; white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .grid .head .dun { display: block; margin-top: 3px; font-size: 11.5px; font-weight: 700; color: var(--ink-600); background: #e5e7eb; border-radius: 5px; padding: 1px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .seg.addmode button { padding: 8px 12px; }
-  .seg.addmode button[data-m="busy"][aria-pressed="true"] { background: #475569; }
-  .busymode .ghostsel { background: rgba(100,116,139,.25); border-color: #64748b; color: #334155; }
+  .busybtn { min-height: 42px; font-size: 15px; color: #334155; border-color: #94a3b8; }
+  .pickmenu { position: absolute; left: 4px; right: 4px; z-index: 8; display: grid; gap: 4px; padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); font-family: var(--font-sans); }
+  .pickmenu b { font-size: 12px; color: var(--ink-600); text-align: center; }
+  .pickmenu button { border: 0; border-radius: 7px; padding: 8px 6px; font: 700 13.5px var(--font-sans); cursor: pointer; text-align: center; }
+  .pickmenu .pa { background: color-mix(in srgb, var(--c) 18%, #fff); color: var(--ink-900); }
+  .pickmenu .pa:hover { background: color-mix(in srgb, var(--c) 30%, #fff); }
+  .pickmenu .pb { background: #e2e8f0; color: #334155; }
+  .pickmenu .pb:hover { background: #cbd5e1; }
+  .pickmenu .pc { background: none; color: var(--ink-600); font-weight: 600; padding: 4px; }
   .una.mine { pointer-events: auto; cursor: pointer; z-index: 1; }
   .una.mine:hover { background: repeating-linear-gradient(135deg, rgba(100,116,139,.28) 0 6px, rgba(100,116,139,.1) 6px 12px); }
   .una { position: absolute; left: 0; right: 0; z-index: 0; pointer-events: none; background: repeating-linear-gradient(135deg, rgba(100,116,139,.16) 0 6px, rgba(100,116,139,.05) 6px 12px); border-top: 2px solid #94a3b8; border-bottom: 2px solid #94a3b8; }
@@ -603,7 +621,7 @@ const CONFIG = {
         </div>
         <p class="small" style="margin:0">Click a session to see it in the calendar. Click a name to edit notes, rename, or record a test done before this app. Participants are added automatically when booked: fill in sex and age, and tick “done” after each session.</p>
         <div class="tablewrap"><table class="ptab">
-          <thead><tr><th>Participant</th><th class="pc sep" data-pid="pps">PPS</th><th class="pc" data-pid="cfs">CFS</th><th class="pc" data-pid="fbi">FBI</th><th class="sep">Sex</th><th>Age</th><th>Paired meditator</th></tr></thead>
+          <thead><tr><th>Participant</th><th class="pc sep" data-pid="pps">PPS</th><th class="pc" data-pid="cfs">CFS</th><th class="pc" data-pid="fbi">FBI</th><th class="sep">Sex</th><th>Birth year · age</th><th>Paired meditator</th></tr></thead>
           <tbody id="ptab-body"></tbody>
         </table></div>
       </div>
@@ -619,7 +637,7 @@ const CONFIG = {
         <div class="cand">
           <b>Test a candidate before calling</b>
           <select id="cand-sex" aria-label="Candidate sex"><option value="">Sex</option><option value="F">F</option><option value="M">M</option></select>
-          <input type="number" id="cand-age" min="18" max="99" placeholder="Age" aria-label="Candidate age" style="width:80px">
+          <input type="text" inputmode="numeric" id="cand-age" placeholder="Birth year" aria-label="Candidate birth year or age" title="Birth year, full date of birth, or age" style="width:120px"> <span class="small" id="cand-ageout"></span>
         </div>
         <div class="alert" id="cand-out" hidden style="margin:0"></div>
         <details class="statsbox">
@@ -699,6 +717,17 @@ const CONFIG = {
         <div class="who" id="who"></div>
         <span class="tsum" id="t-sum"></span>
         <button class="linkbtn" id="open-settings" type="button" aria-expanded="false">⚙ Change</button>
+        <details class="help" id="team-help">
+          <summary aria-label="Help" title="How it works">?</summary>
+          <div class="help-pop">
+            <p><b>✓ Available:</b> click or drag on a day, then choose Available. Or use + Add availability (it can repeat every week).</p>
+            <p><b>🙅 Not available:</b> click or drag on a day, then choose Not available. Or use 🙅 Add not available. Click a grey band to remove it.</p>
+            <p><b>🚫 Block a day</b> (nobody can be booked): click the day's name at the top, or More ▾ → Block days. Click it again to unblock.</p>
+            <p><b>Sessions:</b> drag one to move it; click it to change the times, add a note or delete it.</p>
+            <p class="help-legend"><span><i id="lg-free"></i>Free</span><span><i style="background:color-mix(in srgb, var(--c) 72%, #000)"></i>Booked</span><span><i style="background:repeating-linear-gradient(135deg, var(--booked) 0 4px, var(--card) 4px 7px)"></i>Done ✓</span></p>
+            <p>Participants are booked in Scheduling.</p>
+          </div>
+        </details>
       </div>
       <form class="card taskbar" id="settings" hidden>
         <label>Task duration <input type="number" id="st-duree" min="15" max="600" step="5" required> min</label>
@@ -711,10 +740,8 @@ const CONFIG = {
           <button class="btn line small" id="prev" type="button" aria-label="Previous week">←</button>
           <button class="btn line small" id="next" type="button" aria-label="Next week">→</button>
           <h2 id="week-title"></h2>
-          <div class="seg addmode" id="add-mode" role="group" aria-label="What a click on the calendar adds">
-            <button type="button" data-m="avail" aria-pressed="true">✓ Available</button><button type="button" data-m="busy" aria-pressed="false">🙅 Not available</button>
-          </div>
           <button class="btn add" id="add" type="button">+ Add availability</button>
+          <button class="btn line small busybtn" id="add-busy" type="button">🙅 Add not available</button>
           <details class="menu" id="more">
             <summary class="btn line small">More ▾</summary>
             <div class="menu-list">
@@ -729,12 +756,6 @@ const CONFIG = {
       </div>
       <div class="weeks" id="weeks" aria-label="Weeks until end of March"></div>
       <div id="blocked-list" class="blocked-list" hidden></div>
-      <div class="legend-team">
-        <span>Click on a day to add one session, drag to add several. Switch to <b>🙅 Not available</b> to mark times when your team cannot run sessions (click it again later to remove it). Drag a session to move it; click it to change it, add a note or delete it. Participants are booked in Scheduling.</span>
-        <span><i id="lg-free"></i>Free</span>
-        <span><i style="background:color-mix(in srgb, var(--c) 72%, #000)"></i>Booked</span>
-        <span><i style="background:repeating-linear-gradient(135deg, var(--booked) 0 4px, var(--card) 4px 7px)"></i><b style="color:#059669">✓</b> Done</span>
-      </div>
       <div class="gridwrap"><div class="grid" id="grid"></div></div>
       <div id="orphans" class="card orphans" hidden></div>
       <section class="card tools" id="team-recap">
@@ -1431,8 +1452,15 @@ const CONFIG = {
       h.firstChild.textContent = cap(dt.toLocaleDateString("en-GB", { weekday: "short" }));
       h.lastChild.textContent = dt.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
       if (bl.length) { h.classList.add("blocked"); const k = document.createElement("span"); k.className = "bk"; k.textContent = "🚫 Blocked"; h.appendChild(k); }
-      h.title = bl.length ? "Blocked: " + bl.map((b) => b.reason).join(", ") : "Click to block this day";
-      if (inRange(d)) h.addEventListener("click", () => openDays(d));
+      h.title = bl.length ? "Blocked: " + bl.map((b) => b.reason).join(", ") + ". Click to unblock." : "Click to block this day";
+      if (inRange(d)) h.addEventListener("click", () => {
+        if (!bl.length) return openDays(d);
+        const b = bl[0];
+        confirmBox("Unblock " + rangeTxt(b) + "?", whoBlocked(b) + " · " + b.reason + ". Sessions can be added and booked again on these days.", "Unblock", () => {
+          store.set("public/blocages/" + b.id, null);
+          logChange(b.pid === "all" ? null : b.pid, "✓ Unblocked " + rangeTxt(b) + " for " + whoBlocked(b) + " (was: " + b.reason + ")", "block");
+        });
+      });
       decorateDay(h, null, d, null, 0, 0, (u) => !u.pid || u.pid === me ? {} : null); h.title = h.title.replace("Click to add a note or an unavailability", bl.length ? "" : "Click to block this day").trim();
       g.appendChild(h);
     }
@@ -1475,7 +1503,7 @@ const CONFIG = {
       g.appendChild(col);
     }
 
-    renderBlockedList($("blocked-list"), me);
+    $("blocked-list").hidden = true; // blocked days show as red hatching; click the header to unblock
     // Bookings that no longer match a slot (availability deleted or length changed)
     const keys = new Set(slots.map((s) => s.key));
     const orph = Object.keys(res).filter((k) => !keys.has(k) && k.split("_")[0] >= today).sort();
@@ -1502,7 +1530,7 @@ const CONFIG = {
       const y = e.clientY - col.getBoundingClientRect().top;
       if (e.pointerType === "touch") { // on phones: a tap opens the form
         const t = snap(y);
-        col.addEventListener("click", function once() { col.removeEventListener("click", once); addBlock(col.dataset.date, t, t); }, { once: true });
+        col.addEventListener("click", function once() { col.removeEventListener("click", once); const g = document.createElement("div"); g.className = "ghostsel"; col.appendChild(g); askKind(col, col.dataset.date, t, t, g); }, { once: true });
         return;
       }
       e.preventDefault();
@@ -1513,9 +1541,9 @@ const CONFIG = {
     col.addEventListener("pointerup", (e) => {
       if (a == null || e.pointerId !== id) return;
       const b = snap(e.clientY - col.getBoundingClientRect().top);
-      ghost.remove(); ghost = null;
+      const g = ghost; ghost = null;
       const s = Math.min(a, b), f = Math.max(a, b); a = null;
-      addBlock(col.dataset.date, s, f - s >= 30 ? f : s); // a simple click gives one session
+      askKind(col, col.dataset.date, s, f - s >= 30 ? f : s, g); // a simple click = one session length
     });
     col.addEventListener("pointercancel", () => { if (ghost) ghost.remove(); ghost = null; a = null; });
     function draw(b) {
@@ -1639,24 +1667,31 @@ const CONFIG = {
     const ss = fit(st, debut, fin);
     return ss.length ? ss : [[debut, Math.min(24 * 60, debut + dur)]];
   }
-  let addMode = "avail";
-  function setAddMode(m) {
-    addMode = m;
-    for (const b of $("add-mode").children) b.setAttribute("aria-pressed", String(b.dataset.m === m));
-    $("add").textContent = m === "busy" ? "+ Add not available" : "+ Add availability";
-    $("view-team").classList.toggle("busymode", m === "busy");
+  let addMode = "avail"; // what the Add dialog creates: "avail" (sessions) or "busy" (not available)
+  // After a click or a drag on the calendar: choose Available or Not available
+  let pick = null;
+  function closePick() { if (pick) { pick.menu.remove(); if (pick.ghost) pick.ghost.remove(); pick = null; } }
+  function askKind(col, date, a, z, ghost) {
+    closePick();
+    const single = z - a < 30, st = settingsOf(teamData, me), end = single ? Math.min(DAY1, a + (+st.duree || 60)) : z;
+    if (ghost) { ghost.style.top = px(a) + "px"; ghost.style.height = (px(end) - px(a)) + "px"; ghost.textContent = hm(a) + "–" + hm(end); }
+    const m = document.createElement("div"); m.className = "pickmenu"; m.style.top = Math.min(px(end) + 4, col.clientHeight - 130) + "px";
+    m.addEventListener("pointerdown", (e) => e.stopPropagation());
+    const t = document.createElement("b"); t.textContent = hm(a) + "–" + hm(end); m.appendChild(t);
+    const n = single ? 1 : sessionsFor(a, z).length;
+    const mk = (cls, txt, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = txt; b.addEventListener("click", (e) => { e.stopPropagation(); closePick(); fn(); }); m.appendChild(b); };
+    mk("pa", "✓ Available" + (n > 1 ? " (" + n + " sessions)" : ""), () => addBlock(date, a, single ? a : z));
+    mk("pb", "🙅 Not available", () => addBusy([date], a, end));
+    mk("pc", "Cancel", () => {});
+    col.appendChild(m); pick = { menu: m, ghost };
   }
-  $("add-mode").addEventListener("click", (e) => { const b = e.target.closest("button[data-m]"); if (b) setAddMode(b.dataset.m); });
+  document.addEventListener("pointerdown", (e) => { if (pick && !e.target.closest(".pickmenu")) closePick(); if ($("team-help").open && !e.target.closest("#team-help")) $("team-help").open = false; }, true);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePick(); });
   function addBusy(dates, a, z) {
     for (const d of dates) store.set("public/jours/" + d + "/indispo/" + uid(), { who: byId[me].code, pid: me, start: a, end: z });
     logChange(me, "🙅 " + byId[me].code + " not available: " + shortDay(dates[0]) + ", " + hm(a) + "–" + hm(z) + (dates.length > 1 ? " (every week, " + dates.length + " days)" : ""));
   }
   function addBlock(date, debut, fin) {
-    if (addMode === "busy") {
-      if (fin - debut >= 30) addBusy([date], debut, fin);
-      else openBlock({ date, debut, fin: Math.min(DAY1, debut + 60) });
-      return;
-    }
     const ss = sessionsFor(debut, fin), upd = {};
     for (const [a, z] of ss) upd[uid()] = { date, debut: a, fin: z, s: true };
     store.update("public/" + me + "/plages", upd);
@@ -1692,7 +1727,13 @@ const CONFIG = {
     $("b-note-box").hidden = !b.id; $("b-note").value = b.note || "";
     $("dlg-block").showModal();
   }
+  $("add-busy").addEventListener("click", () => {
+    addMode = "busy";
+    const d = [...Array(7)].map((_, i) => addDays(week, i)).find(inRange) || today;
+    openBlock({ date: d, debut: 540, fin: 720 });
+  });
   $("add").addEventListener("click", () => {
+    addMode = "avail";
     const st = settingsOf(teamData, me);
     const d = [...Array(7)].map((_, i) => addDays(week, i)).find(inRange) || today;
     openBlock({ date: d, debut: 540, fin: Math.min(DAY1, 540 + (+st.duree || 60)) });
@@ -2130,8 +2171,23 @@ const CONFIG = {
     logChange(null, "Group balance now computed " + (b.dataset.mode === "group" ? "on the whole group (sexes pooled)" : "by sex"), "part");
   });
   // Would this candidate help? Compares the balance with and without them.
+  // "1958" → age this year; "12/03/1958", "12.03.1958" or "1958-03-12" → exact age today; "64" → an age typed directly
+  function parseBorn(v) {
+    v = String(v || "").trim(); if (!v) return null;
+    const now = new Date(), Y = now.getFullYear();
+    let m;
+    if ((m = v.match(/^(\d{1,2})[\/.\- ](\d{1,2})[\/.\- ](\d{4})$/)) || (m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) {
+      const [d, mo, y] = m[1].length === 4 ? [+m[3], +m[2], +m[1]] : [+m[1], +m[2], +m[3]];
+      if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+      const a = Y - y - ((now.getMonth() + 1 < mo || (now.getMonth() + 1 === mo && now.getDate() < d)) ? 1 : 0);
+      return a >= 15 && a <= 110 ? { year: y, age: a } : null;
+    }
+    if (/^\d{4}$/.test(v)) { const a = Y - +v; return a >= 15 && a <= 110 ? { year: +v, age: a } : null; }
+    if (/^\d{1,3}$/.test(v)) { const a = +v; return a >= 15 && a <= 110 ? { year: null, age: a } : null; }
+    return null;
+  }
   function testCandidate() {
-    const G = byGroup(), sx = $("cand-sex").value, age = +$("cand-age").value, out = $("cand-out");
+    const G = byGroup(), sx = $("cand-sex").value, pb = parseBorn($("cand-age").value), age = pb ? pb.age : 0, out = $("cand-out");
     $("cand-sex").hidden = G;
     if ((!G && !sx) || !age) { out.hidden = true; return; }
     out.hidden = false;
@@ -2152,7 +2208,8 @@ const CONFIG = {
     out.className = "alert " + cls; out.innerHTML = "";
     for (const l of lines) { const p = document.createElement("p"); p.textContent = l; out.appendChild(p); }
   }
-  $("cand-sex").addEventListener("change", testCandidate); $("cand-age").addEventListener("input", testCandidate);
+  $("cand-sex").addEventListener("change", testCandidate);
+  $("cand-age").addEventListener("input", () => { const b = parseBorn($("cand-age").value); $("cand-ageout").textContent = b && b.year ? "→ " + b.age + " y" : ""; testCandidate(); });
   function renderTools() {
     if (!coordMode) return;
     // Old "controls" list (code, sex, age) becomes participants.
@@ -2200,10 +2257,20 @@ const CONFIG = {
       if (!sel.value) sel.classList.add("tofill");
       sel.addEventListener("change", () => { store.set("public/participants/" + v.key + "/sexe", sel.value || null); if (!v.rec.name) store.set("public/participants/" + v.key + "/name", v.name); logChange(null, v.name + ": sex set to " + (sel.value || "–"), "part"); });
       tds.appendChild(sel); tr.appendChild(tds);
-      const tda = document.createElement("td"), age = document.createElement("input"); age.type = "number"; age.min = 18; age.max = 99; age.value = v.rec.age || ""; age.setAttribute("aria-label", "Age of " + v.name);
-      if (!age.value) age.classList.add("tofill");
-      age.addEventListener("change", () => { const a = +age.value || null; store.set("public/participants/" + v.key + "/age", a); if (!v.rec.name) store.set("public/participants/" + v.key + "/name", v.name); logChange(null, v.name + ": age set to " + (a || "–"), "part"); });
-      tda.appendChild(age); tr.appendChild(tda);
+      // Birth year (or full date of birth) → age. Only the year and the age are stored.
+      const tda = document.createElement("td"), age = document.createElement("input"); age.type = "text"; age.inputMode = "numeric"; age.className = "born"; age.placeholder = "year";
+      age.value = v.rec.born || ""; age.setAttribute("aria-label", "Birth year of " + v.name); age.title = "Type the birth year (or the full date of birth). The age is calculated.";
+      const ageOut = document.createElement("span"); ageOut.className = "ageout"; ageOut.textContent = v.rec.age ? v.rec.age + " y" : "";
+      if (!v.rec.age) age.classList.add("tofill");
+      age.addEventListener("change", () => {
+        const b = parseBorn(age.value);
+        if (age.value.trim() && !b) { age.classList.add("bad"); return; } age.classList.remove("bad");
+        store.set("public/participants/" + v.key + "/born", b ? b.year || null : null);
+        store.set("public/participants/" + v.key + "/age", b ? b.age : null);
+        if (!v.rec.name) store.set("public/participants/" + v.key + "/name", v.name);
+        logChange(null, v.name + ": age set to " + (b ? b.age : "–"), "part");
+      });
+      tda.append(age, ageOut); tr.appendChild(tda);
       // Matched meditator
       const tdm = document.createElement("td"), c = M.byKey.get(v.key);
       tdm.textContent = !c ? (byGroup() ? "fill in age" : "fill in sex and age") : c.med ? (c.med.sexe === "F" ? "woman" : "man") + ", " + c.med.age + " y (" + (c.age - c.med.age > 0 ? "+" : "") + (c.age - c.med.age) + ")" : byGroup() ? "extra (more controls than meditators)" : "extra (more " + (c.sexe === "F" ? "women" : "men") + " than meditators)";
