@@ -425,7 +425,7 @@ const CONFIG = {
   .help-legend span { display: inline-flex; align-items: center; gap: 5px; }
   .help-legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; }
   input.born { width: 66px; padding: 4px 7px; font-size: 13.5px; min-height: 0; }
-  .agecell { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+  .agecell { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
   .agecell .ageout { margin: 0; }
   .mchip.click { cursor: pointer; } .mchip.on.click:hover { background: #d1fae5; }
   .spares { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font: 600 13.5px var(--font-sans); color: var(--ink-600); }
@@ -631,7 +631,7 @@ const CONFIG = {
         </div>
         <p class="small" style="margin:0">Click a session to see it in the calendar. Click a name to edit notes, rename, or record a test done before this app. Participants are added automatically when booked: fill in sex and age, and tick “done” after each session.</p>
         <div class="tablewrap"><table class="ptab">
-          <thead><tr><th>Participant</th><th class="pc sep" data-pid="pps">PPS</th><th class="pc" data-pid="cfs">CFS</th><th class="pc" data-pid="fbi">FBI</th><th class="sep">Sex</th><th>Age</th><th>Paired meditator</th></tr></thead>
+          <thead><tr><th>Participant</th><th class="pc sep" data-pid="pps">PPS</th><th class="pc" data-pid="cfs">CFS</th><th class="pc" data-pid="fbi">FBI</th><th class="sep">Sex</th><th>Birth year · age</th><th>Paired meditator</th></tr></thead>
           <tbody id="ptab-body"></tbody>
         </table></div>
       </div>
@@ -2309,7 +2309,7 @@ const CONFIG = {
         if (!v.rec.name) store.set("public/participants/" + v.key + "/name", v.name);
         logChange(null, v.name + ": age set to " + (b ? b.age : "–"), "part");
       });
-      const ac = document.createElement("div"); ac.className = "agecell"; ac.append(ageOut, age); tda.appendChild(ac); tr.appendChild(tda);
+      const ac = document.createElement("div"); ac.className = "agecell"; ac.append(age, ageOut); tda.appendChild(ac); tr.appendChild(tda);
       // Matched meditator
       const tdm = document.createElement("td"), c = M.byKey.get(v.key);
       tdm.textContent = v.rec.spare ? "set aside (spare)" : !c ? (byGroup() ? "fill in age" : "fill in sex and age") : c.med ? (c.med.sexe === "F" ? "woman" : "man") + ", " + c.med.age + " y (" + (c.age - c.med.age > 0 ? "+" : "") + (c.age - c.med.age) + ")" : byGroup() ? "extra (more controls than meditators)" : "extra (more " + (c.sexe === "F" ? "women" : "men") + " than meditators)";
