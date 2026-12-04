@@ -2264,15 +2264,14 @@ const CONFIG = {
       if (doneCount(v) === P.length) full++;
       if (!v.rec.sexe || !+v.rec.age) missingInfo++;
     }
-    // Still to recruit = target (CONFIG.objectif, 32) minus participants who already have at least one session (planned, done or done before)
-    const recruited = [...pm.values()].filter((v) => v.list.length || (v.rec.before && P.some((p) => v.rec.before[p.id]))).length;
-    const target = CONFIG.objectif || CONFIG.meditants.length, M = matchAll(), miss = Math.max(0, target - recruited);
+    // Still to recruit = final target (CONFIG.objectif, 32 = 29 matched + spares) minus everyone already in the participant list
+    const target = CONFIG.objectif || CONFIG.meditants.length, M = matchAll(), miss = Math.max(0, target - pm.size);
     $("stats").innerHTML = "";
-    for (const [n, l, warn] of [[pm.size, "participants"], [planned, "sessions planned"], [doneN, "sessions done"], [full, "completed all 3"], [miss, "still to recruit"], [missingInfo, "sex / age to fill in", true]]) {
+    for (const [n, l, warn] of [[pm.size, "participants"], [planned, "sessions planned"], [doneN, "sessions done"], [full, "completed all 3"], [miss, "still to recruit (target " + target + ")"], [missingInfo, "sex / age to fill in", true]]) {
       if (warn && !n) continue;
       const d = document.createElement("div"); d.className = "stat" + (warn ? " alert-stat" : ""); d.innerHTML = "<b></b><span></span>"; d.firstChild.textContent = n; d.lastChild.textContent = l; $("stats").appendChild(d);
     }
-    $("coord-tabs").querySelector('[data-tab="rec"] .count').textContent = recruited + " planned · " + full + " completed · " + miss + " still to recruit";
+    $("coord-tabs").querySelector('[data-tab="rec"] .count').textContent = pm.size + " / " + target + " recruited · " + full + " completed";
     renderPeople(pm, M); renderPairs(M); renderBalance(M); renderMatching(M); testCandidate();
   }
   function renderPeople(pm, M) {
