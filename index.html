@@ -424,7 +424,9 @@ const CONFIG = {
   .help-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--ink-600); }
   .help-legend span { display: inline-flex; align-items: center; gap: 5px; }
   .help-legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; }
-  input.born { width: 96px; }
+  input.born { width: 66px; padding: 4px 7px; font-size: 13.5px; min-height: 0; }
+  .agecell { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+  .agecell .ageout { margin: 0; }
   .mchip.click { cursor: pointer; } .mchip.on.click:hover { background: #d1fae5; }
   .spares { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font: 600 13.5px var(--font-sans); color: var(--ink-600); }
   .spares .mchip { margin: 0; }
@@ -629,7 +631,7 @@ const CONFIG = {
         </div>
         <p class="small" style="margin:0">Click a session to see it in the calendar. Click a name to edit notes, rename, or record a test done before this app. Participants are added automatically when booked: fill in sex and age, and tick “done” after each session.</p>
         <div class="tablewrap"><table class="ptab">
-          <thead><tr><th>Participant</th><th class="pc sep" data-pid="pps">PPS</th><th class="pc" data-pid="cfs">CFS</th><th class="pc" data-pid="fbi">FBI</th><th class="sep">Sex</th><th>Birth year · age</th><th>Paired meditator</th></tr></thead>
+          <thead><tr><th>Participant</th><th class="pc sep" data-pid="pps">PPS</th><th class="pc" data-pid="cfs">CFS</th><th class="pc" data-pid="fbi">FBI</th><th class="sep">Sex</th><th>Age</th><th>Paired meditator</th></tr></thead>
           <tbody id="ptab-body"></tbody>
         </table></div>
       </div>
@@ -1158,7 +1160,7 @@ const CONFIG = {
 
   const slotText = (s) => (s.booked && coordMode ? (((coordNotes[s.pid] || {})[s.rk] || "Booked") + " · ") : "") + s.p.nom + " (" + dureeTxt(s.dur) + "): " + longDay(s.date) + ", " + hm(s.start) + "–" + hm(s.end);
   let pWeek = null;
-  const pFirst = mondayOf(today < CONFIG.debut ? today : CONFIG.debut), pLast = mondayOf(CONFIG.fin);
+  const pFirst = mondayOf(CONFIG.debut), pLast = mondayOf(CONFIG.fin);
   $("p-prev").addEventListener("click", () => { if (pWeek > pFirst) { pWeek = addDays(pWeek, -7); renderList(); } });
   $("p-next").addEventListener("click", () => { if (pWeek < pLast) { pWeek = addDays(pWeek, 7); renderList(); } });
 
@@ -1199,7 +1201,7 @@ const CONFIG = {
     // Days shown: Mon-Fri, plus Sat/Sun when they have slots
     const wk = shown.filter((s) => s.date >= pWeek && s.date <= addDays(pWeek, 6));
     const days = [...Array(7)].map((_, i) => addDays(pWeek, i)).filter((d, i) => i < 5 || wk.some((s) => s.date === d));
-    let lo = 8 * 60, hi = 18 * 60;
+    let lo = 8 * 60, hi = 20 * 60;
     for (const s of wk) { lo = Math.min(lo, Math.floor(s.start / 60) * 60); hi = Math.max(hi, Math.ceil(s.end / 60) * 60); }
     const PX = 48, y = (m) => (m - lo) / 60 * PX, H = y(hi);
 
@@ -1337,7 +1339,7 @@ const CONFIG = {
 
   /* ============================== Team view ============================== */
   let me = null, teamData = {}, notes = {}, week = mondayOf(today < CONFIG.debut ? CONFIG.debut : today), pickPid = null, teamStarted = false;
-  const firstWeek = mondayOf(today < CONFIG.debut ? today : CONFIG.debut), lastWeek = mondayOf(CONFIG.fin);
+  const firstWeek = mondayOf(CONFIG.debut), lastWeek = mondayOf(CONFIG.fin);
   if (week > lastWeek) week = lastWeek;
 
   function startTeam() {
@@ -2207,7 +2209,33 @@ const CONFIG = {
     const before = balanceOf(cs, ms), after = balanceOf(cs.concat(age), ms), W = G ? "the whole group" : sx === "F" ? "women" : "men";
     const lines = [];
     let cls;
-    if (near == null) { cls = "bad"; lines.push(G ? "✕ No control still needed: all " + ms.length + " meditators already have a control." : "✕ No " + W.slice(0, -2) + "an still needed: all " + ms.length + " meditator " + W + " already have a control."); }
+    if (near == null) {
+      // Everyone already has a control: would this candidate be worth it as a replacement (someone else set aside)?
+      const meds = M.meds.filter(inG), cur = M.ctl.filter(inG), cand = { code: "?", name: "", sexe: sx, age };
+      const evalSet = (list) => { const pr = pairUp(meds, list); const pc = pr.map(([m, c]) => c); return { diff: mean(pc.map((c) => c.age)) - mean(meds.map((m) => m.age)), gap: mean(pr.map(([m, c]) => Math.abs(m.age - c.age))), withCand: pc.includes(cand) }; };
+      const now = evalSet(cur);
+      let best = null;
+      for (const x of [null, ...cur]) {
+        const r = evalSet(cur.filter((c) => c !== x).concat(cand));
+        if (!r.withCand) continue;
+        if (!best || Math.abs(r.diff) < Math.abs(best.diff) - 1e-9 || (Math.abs(Math.abs(r.diff) - Math.abs(best.diff)) < 1e-9 && r.gap < best.gap)) best = Object.assign(r, { out: x });
+      }
+      const sg = (x) => (x > 0 ? "+" : "") + f1(x), gain = best ? Math.abs(now.diff) - Math.abs(best.diff) : 0;
+      const head = G ? "All " + ms.length + " meditators already have a control. " : "All " + ms.length + " meditator " + W + " already have a control. ";
+      if (best && (gain >= 1 || (gain > 0.2 && Math.abs(best.diff) <= B().maxMeanDiff))) {
+        cls = "good";
+        lines.push("✓ Worth it as a replacement: " + head.charAt(0).toLowerCase() + head.slice(1).trim());
+        lines.push((best.out ? "With this candidate and " + best.out.name + " (" + best.out.age + ") set aside" : "With this candidate") + ", the mean age difference for " + W + " goes from " + sg(now.diff) + " to " + sg(best.diff) + " y (pairs differ by " + f1(now.gap) + " → " + f1(best.gap) + " y on average).");
+      } else if (best && gain > 0.2) {
+        cls = "warn";
+        lines.push("~ Small gain: " + head.charAt(0).toLowerCase() + head.slice(1).trim());
+        lines.push((best.out ? "Setting " + best.out.name + " (" + best.out.age + ") aside for this candidate" : "This candidate") + " only changes the mean age difference for " + W + " from " + sg(now.diff) + " to " + sg(best.diff) + " y.");
+      } else {
+        cls = "bad";
+        lines.push("✕ Not worth it: " + head.charAt(0).toLowerCase() + head.slice(1).trim());
+        lines.push("This candidate would not bring the controls closer to the meditators (mean age difference for " + W + " stays " + sg(now.diff) + " y).");
+      }
+    }
     else {
       const gap = Math.abs(near - age);
       cls = gap <= 3 ? "good" : gap <= 6 ? "warn" : "bad";
@@ -2272,6 +2300,7 @@ const CONFIG = {
       age.value = v.rec.born || ""; age.setAttribute("aria-label", "Birth year of " + v.name); age.title = "Type the birth year (or the full date of birth). The age is calculated.";
       const ageOut = document.createElement("span"); ageOut.className = "ageout"; ageOut.textContent = v.rec.age ? v.rec.age + " y" : "";
       if (!v.rec.age) age.classList.add("tofill");
+      else if (!v.rec.born) age.placeholder = "≈" + (new Date().getFullYear() - v.rec.age);
       age.addEventListener("change", () => {
         const b = parseBorn(age.value);
         if (age.value.trim() && !b) { age.classList.add("bad"); return; } age.classList.remove("bad");
@@ -2280,7 +2309,7 @@ const CONFIG = {
         if (!v.rec.name) store.set("public/participants/" + v.key + "/name", v.name);
         logChange(null, v.name + ": age set to " + (b ? b.age : "–"), "part");
       });
-      tda.append(age, ageOut); tr.appendChild(tda);
+      const ac = document.createElement("div"); ac.className = "agecell"; ac.append(ageOut, age); tda.appendChild(ac); tr.appendChild(tda);
       // Matched meditator
       const tdm = document.createElement("td"), c = M.byKey.get(v.key);
       tdm.textContent = v.rec.spare ? "set aside (spare)" : !c ? (byGroup() ? "fill in age" : "fill in sex and age") : c.med ? (c.med.sexe === "F" ? "woman" : "man") + ", " + c.med.age + " y (" + (c.age - c.med.age > 0 ? "+" : "") + (c.age - c.med.age) + ")" : byGroup() ? "extra (more controls than meditators)" : "extra (more " + (c.sexe === "F" ? "women" : "men") + " than meditators)";
