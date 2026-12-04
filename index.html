@@ -425,6 +425,14 @@ const CONFIG = {
   .help-legend span { display: inline-flex; align-items: center; gap: 5px; }
   .help-legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; }
   input.born { width: 96px; }
+  .mchip.click { cursor: pointer; } .mchip.on.click:hover { background: #d1fae5; }
+  .spares { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font: 600 13.5px var(--font-sans); color: var(--ink-600); }
+  .spares .mchip { margin: 0; }
+  .mchip.spare { border-color: var(--line); background: #f1f5f9; color: var(--ink-600); }
+  .mchip.spare.click:hover { background: #e2e8f0; }
+  .sparebox { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font: 600 14px var(--font-sans); color: var(--ink-700, #374151); }
+  .ppage { display: flex; align-items: center; gap: 10px; } .ppage input { flex: 1; min-width: 0; } .ppage b { white-space: nowrap; }
+  #pp-age.bad { border-color: #dc2626; background: #fef2f2; }
   input.born.bad { border-color: #dc2626; background: #fef2f2; }
   .ageout { margin-left: 8px; font-weight: 700; color: var(--ink-900); white-space: nowrap; }
   .linkbtn { border: 0; background: none; padding: 2px 4px; font: 600 14px var(--font-sans); color: var(--ink-600); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -846,14 +854,15 @@ const CONFIG = {
 <dialog id="dlg-part">
   <form method="dialog" onsubmit="return false">
     <h3>Participant</h3>
-    <p class="sub">Only the first name, sex and age are stored here. Full contact details stay in the tracking spreadsheet.</p>
+    <p class="sub">Only the first name, sex, birth year and age are stored here. Full contact details stay in the tracking spreadsheet.</p>
     <label class="field">First name<input type="text" id="pp-name" maxlength="40" autocomplete="off"></label>
     <div class="row2">
       <label class="field">Sex<select id="pp-sex" style="display:block;width:100%;margin-top:4px"><option value="">–</option><option value="F">F</option><option value="M">M</option></select></label>
-      <label class="field">Age<input type="number" id="pp-age" min="18" max="99"></label>
+      <label class="field">Birth year or date of birth<span class="ppage"><input type="text" inputmode="numeric" id="pp-age" placeholder="year"><b id="pp-ageout"></b></span></label>
     </div>
     <label class="field">Notes<textarea id="pp-info" maxlength="500"></textarea></label>
     <fieldset class="before"><legend>Already done before this app</legend><div id="pp-before"></div></fieldset>
+    <label class="sparebox"><input type="checkbox" id="pp-spare"> Set aside (spare): not counted in the matching and the balance</label>
     <p class="error" id="pp-error" hidden></p>
     <div class="btns">
       <button class="btn danger small" id="pp-delete" type="button">🗑 Delete participant</button>
@@ -2109,12 +2118,12 @@ const CONFIG = {
   const byGroup = () => ((pubData.options || {}).balance || "sex") === "group";
   function matchAll() {
     const G = byGroup();
-    const ctl = [...people().values()].filter((v) => (G || v.rec.sexe === "F" || v.rec.sexe === "M") && +v.rec.age).map((v) => ({ code: v.key, name: v.name, sexe: v.rec.sexe || "", age: +v.rec.age, med: null }));
+    const ctl = [...people().values()].filter((v) => !v.rec.spare && (G || v.rec.sexe === "F" || v.rec.sexe === "M") && +v.rec.age).map((v) => ({ code: v.key, name: v.name, sexe: v.rec.sexe || "", age: +v.rec.age, med: null }));
     const meds = CONFIG.meditants.map((m, i) => ({ i, sexe: m.sexe, age: +m.age, ctl: null }));
     if (G) for (const [m, c] of pairUp(meds, ctl)) { m.ctl = c; c.med = m; }
     else for (const sx of ["F", "M"]) for (const [m, c] of pairUp(meds.filter((m) => m.sexe === sx), ctl.filter((c) => c.sexe === sx))) { m.ctl = c; c.med = m; }
     const bal = {};
-    for (const [k, f] of [["F", (x) => x.sexe === "F"], ["M", (x) => x.sexe === "M"], ["all", () => true]]) bal[k] = balanceOf(ctl.filter(f).map((c) => c.age), meds.filter(f).map((m) => m.age));
+    for (const [k, f] of [["F", (x) => x.sexe === "F"], ["M", (x) => x.sexe === "M"], ["all", () => true]]) bal[k] = balanceOf(ctl.filter((c) => c.med && f(c)).map((c) => c.age), meds.filter(f).map((m) => m.age));
     return { meds, ctl, bal, byKey: new Map(ctl.map((c) => [c.code, c])) };
   }
   const f1 = (x) => isNaN(x) ? "–" : x.toFixed(1);
@@ -2208,6 +2217,7 @@ const CONFIG = {
     out.className = "alert " + cls; out.innerHTML = "";
     for (const l of lines) { const p = document.createElement("p"); p.textContent = l; out.appendChild(p); }
   }
+  $("pp-age").addEventListener("input", () => { const b = parseBorn($("pp-age").value); $("pp-ageout").textContent = b ? b.age + " y" : ""; $("pp-age").classList.remove("bad"); });
   $("cand-sex").addEventListener("change", testCandidate);
   $("cand-age").addEventListener("input", () => { const b = parseBorn($("cand-age").value); $("cand-ageout").textContent = b && b.year ? "→ " + b.age + " y" : ""; testCandidate(); });
   function renderTools() {
@@ -2273,8 +2283,8 @@ const CONFIG = {
       tda.append(age, ageOut); tr.appendChild(tda);
       // Matched meditator
       const tdm = document.createElement("td"), c = M.byKey.get(v.key);
-      tdm.textContent = !c ? (byGroup() ? "fill in age" : "fill in sex and age") : c.med ? (c.med.sexe === "F" ? "woman" : "man") + ", " + c.med.age + " y (" + (c.age - c.med.age > 0 ? "+" : "") + (c.age - c.med.age) + ")" : byGroup() ? "extra (more controls than meditators)" : "extra (more " + (c.sexe === "F" ? "women" : "men") + " than meditators)";
-      tdm.style.color = c && c.med ? "" : (c ? "#b45309" : "var(--ink-400)"); tdm.className = "med";
+      tdm.textContent = v.rec.spare ? "set aside (spare)" : !c ? (byGroup() ? "fill in age" : "fill in sex and age") : c.med ? (c.med.sexe === "F" ? "woman" : "man") + ", " + c.med.age + " y (" + (c.age - c.med.age > 0 ? "+" : "") + (c.age - c.med.age) + ")" : byGroup() ? "extra (more controls than meditators)" : "extra (more " + (c.sexe === "F" ? "women" : "men") + " than meditators)";
+      tdm.style.color = v.rec.spare ? "var(--ink-600)" : c && c.med ? "" : (c ? "#b45309" : "var(--ink-400)"); tdm.className = "med";
       tr.appendChild(tdm);
       body.appendChild(tr);
     }
@@ -2362,10 +2372,23 @@ const CONFIG = {
       for (const m of l) {
         const ch = document.createElement("span"); ch.className = "mchip " + (m.ctl ? "on" : "tofind");
         ch.textContent = m.age + " y" + (G ? " " + m.sexe : "") + (m.ctl ? " ✓ " + m.ctl.name + " (" + m.ctl.age + ")" : "");
-        ch.title = m.ctl ? "Meditator " + m.age + " y, paired with " + m.ctl.name + " (" + m.ctl.age + " y)" : "Still to find: a " + (G ? "" : (m.sexe === "F" ? "woman " : "man ")) + "of about " + m.age;
+        if (m.ctl) { const c = m.ctl; ch.classList.add("click"); ch.addEventListener("click", () => setSpare(c.code, c.name, true)); }
+        ch.title = m.ctl ? "Meditator " + m.age + " y, paired with " + m.ctl.name + " (" + m.ctl.age + " y). Click to set " + m.ctl.name + " aside as a spare." : "Still to find: a " + (G ? "" : (m.sexe === "F" ? "woman " : "man ")) + "of about " + m.age;
         chips.appendChild(ch);
       }
-      row.appendChild(chips); box.appendChild(row);
+      row.appendChild(chips);
+      // Spares (set aside by hand) and extras (more controls than meditators): not counted
+      const inK = (sx) => k === "all" || sx === k;
+      const sp = [...people().values()].filter((v) => v.rec.spare && +v.rec.age && (G || v.rec.sexe === "F" || v.rec.sexe === "M") && inK(v.rec.sexe));
+      const ex = M.ctl.filter((c) => !c.med && inK(c.sexe));
+      if (sp.length || ex.length) {
+        const sl = document.createElement("div"); sl.className = "spares";
+        const lb = document.createElement("span"); lb.textContent = "Set aside (not counted):"; sl.appendChild(lb);
+        for (const v of sp) { const ch = document.createElement("span"); ch.className = "mchip spare click"; ch.textContent = v.name + " (" + v.rec.age + ") ↺"; ch.title = "Click to count " + v.name + " in the matching again"; ch.addEventListener("click", () => setSpare(v.key, v.name, false)); sl.appendChild(ch); }
+        for (const c of ex) { const ch = document.createElement("span"); ch.className = "mchip spare"; ch.textContent = c.name + " (" + c.age + ")"; ch.title = "Extra: more controls than meditators, so " + c.name + " is not paired"; sl.appendChild(ch); }
+        row.appendChild(sl);
+      }
+      box.appendChild(row);
     }
     const tg = CONFIG.objectif || meds.length;
     $("match-title").textContent = "Matching with the " + meds.length + " meditators" + (tg > meds.length ? " · target " + tg + " controls (" + (tg - meds.length) + " spare)" : "");
@@ -2389,6 +2412,16 @@ const CONFIG = {
       const pEl = document.createElement("p"); pEl.style.margin = "0"; pEl.textContent = t; v.appendChild(pEl);
     }
   }
+  function setSpare(key, name, on) {
+    const go = () => {
+      if (!partsData()[key]) store.set("public/participants/" + key, { name, created: Date.now(), spare: on || null });
+      else store.set("public/participants/" + key + "/spare", on || null);
+      logChange(null, name + (on ? " set aside as a spare (not counted in the matching)" : " counted in the matching again"), "part");
+    };
+    if (on) confirmBox("Set " + name + " aside?", name + " stays in the participant list but is no longer counted in the matching and the balance. The other controls are re-paired. You can count " + name + " again at any time.", "Set aside", go);
+    else go();
+    if (on) { $("cf-ok").className = "btn main small"; const restore = () => { $("cf-ok").className = "btn danger small"; $("dlg-confirm").removeEventListener("close", restore); }; $("dlg-confirm").addEventListener("close", restore); }
+  }
   $("add-part").addEventListener("submit", (e) => {
     e.preventDefault();
     const raw = $("ap-name").value.trim(); if (!pkey(raw)) return;
@@ -2404,7 +2437,7 @@ const CONFIG = {
   function openPerson(key, fallbackName) {
     const v = people().get(key) || { key, name: fallbackName || key, rec: {}, list: [] };
     personOpen = v;
-    $("pp-name").value = v.name; $("pp-sex").value = v.rec.sexe || ""; $("pp-age").value = v.rec.age || ""; $("pp-info").value = v.rec.info || "";
+    $("pp-name").value = v.name; $("pp-sex").value = v.rec.sexe || ""; $("pp-age").value = v.rec.born || v.rec.age || ""; $("pp-ageout").textContent = v.rec.age ? v.rec.age + " y" : ""; $("pp-age").classList.remove("bad"); $("pp-info").value = v.rec.info || "";
     const bx = $("pp-before"); bx.innerHTML = "";
     for (const p of P) {
       const booked = v.list.some((b) => b.pid === p.id);
@@ -2412,6 +2445,7 @@ const CONFIG = {
       cb.checked = !!(v.rec.before && v.rec.before[p.id]); cb.disabled = booked;
       lb.append(cb, p.code + (booked ? " (booked in the app)" : "")); bx.appendChild(lb);
     }
+    $("pp-spare").checked = !!v.rec.spare;
     $("pp-error").hidden = true;
     $("dlg-part").showModal();
   }
@@ -2421,7 +2455,9 @@ const CONFIG = {
     if (!nk) return err("Enter a first name.");
     if (nk !== v.key && people().has(nk)) return err("There is already a participant called " + people().get(nk).name + ". Add the initial of the last name to tell them apart.");
     const before = {}; $("pp-before").querySelectorAll("input").forEach((cb) => { if (cb.checked && !cb.disabled) before[cb.dataset.pid] = true; });
-    const rec = Object.assign({}, v.rec, { name: nn, sexe: $("pp-sex").value || null, age: +$("pp-age").value || null, info: $("pp-info").value.trim() || null, before: Object.keys(before).length ? before : null });
+    const pb = parseBorn($("pp-age").value);
+    if ($("pp-age").value.trim() && !pb) { $("pp-age").classList.add("bad"); $("pp-age").focus(); return; }
+    const rec = Object.assign({}, v.rec, { name: nn, sexe: $("pp-sex").value || null, born: pb ? pb.year || null : null, age: pb ? pb.age : null, spare: $("pp-spare").checked || null, info: $("pp-info").value.trim() || null, before: Object.keys(before).length ? before : null });
     const oldBefore = Object.keys(v.rec.before || {}).filter((k) => v.rec.before[k]).sort().join(","), newBefore = Object.keys(before).sort().join(",");
     if (nk !== v.key) {
       store.set("public/participants/" + v.key, null);
@@ -2609,7 +2645,7 @@ const CONFIG = {
     const rowOf = new Map();
     list.forEach((v, idx) => {
       const r = idx + 2, c = M.byKey.get(v.key);
-      const vals = [{ text: v.name, hyperlink: link(tab.get(v.key)) }, v.rec.sexe || "", +v.rec.age || "", c && c.med ? (c.med.sexe === "F" ? "Woman" : "Man") + ", " + c.med.age + " y" : ""];
+      const vals = [{ text: v.name, hyperlink: link(tab.get(v.key)) }, v.rec.sexe || "", +v.rec.age || "", c && c.med ? (c.med.sexe === "F" ? "Woman" : "Man") + ", " + c.med.age + " y" : v.rec.spare ? "Spare (set aside)" : ""];
       for (const p of P) { const x = pstat(v, p.id); vals.push(x && x.b ? xd(x.b.date) : "", x && x.b ? hm(x.b.start) + "–" + hm(x.b.end) : "", status(x)); }
       const sc = P.map((_, i) => String.fromCharCode(65 + 4 + i * 3 + 2) + r);
       vals.push({ formula: sc.map((a) => 'COUNTIF(' + a + ',"Done*")').join("+"), result: doneCount(v) }, v.rec.info || "", "");
@@ -2640,7 +2676,7 @@ const CONFIG = {
       sh.getCell("A1").value = { text: "← Participants", hyperlink: "#'Participants'!A" + r }; sh.getCell("A1").font = { color: { argb: "FF1D4ED8" }, underline: true };
       sh.getCell("A3").value = v.name; sh.getCell("A3").font = { bold: true, size: 16 };
       const c = M.byKey.get(v.key);
-      [["Sex", "B", v.rec.sexe || ""], ["Age", "C", +v.rec.age || ""], ["Paired meditator", "D", c && c.med ? (c.med.sexe === "F" ? "Woman" : "Man") + ", " + c.med.age + " y" : ""]].forEach(([l, col, res], i) => {
+      [["Sex", "B", v.rec.sexe || ""], ["Age", "C", +v.rec.age || ""], ["Paired meditator", "D", c && c.med ? (c.med.sexe === "F" ? "Woman" : "Man") + ", " + c.med.age + " y" : v.rec.spare ? "Spare (set aside)" : ""]].forEach(([l, col, res], i) => {
         sh.getCell(5 + i, 1).value = l; sh.getCell(5 + i, 1).font = { bold: true };
         sh.getCell(5 + i, 2).value = { formula: 'IF(' + ref(col) + '="","",' + ref(col) + ')', result: res };
       });
